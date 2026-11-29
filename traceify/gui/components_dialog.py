@@ -10,7 +10,7 @@ from .ai_panel import FuncWorker
 
 
 class ComponentsDialog(QDialog):
-    def __init__(self, parent=None, auto_ai: bool = False):
+    def __init__(self, parent=None, auto_ai: bool = False, auto_oda: bool = False):
         super().__init__(parent)
         self.setWindowTitle("Komponenten")
         self.resize(620, 520)
@@ -23,12 +23,17 @@ class ComponentsDialog(QDialog):
         row = QHBoxLayout()
         self.with_ai = QCheckBox("KI (Ollama) einbeziehen, Modell:")
         self.with_ai.setChecked(auto_ai or config.load().get("ki") != "nein")
+        if auto_oda:
+            self.with_ai.setChecked(False)
         row.addWidget(self.with_ai)
         self.model = QComboBox()
         self.model.setEditable(True)
         self.model.addItems([m for m, _ in RECOMMENDED_MODELS])
         self.model.setCurrentText(config.load().get("ollama_model") or RECOMMENDED_MODELS[0][0])
         row.addWidget(self.model, 1)
+        if not installer._uses_ollama(config.load()):      # vLLM: hier gibt es nichts zu installieren
+            self.with_ai.hide()
+            self.model.hide()
         lay.addLayout(row)
 
         self.log = QPlainTextEdit()
@@ -48,7 +53,7 @@ class ComponentsDialog(QDialog):
         row.addWidget(b)
         lay.addLayout(row)
         self.check()
-        if auto_ai:
+        if auto_ai or auto_oda:
             self.install()
 
     def _run(self, fn, done):

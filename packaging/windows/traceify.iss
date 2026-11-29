@@ -1,4 +1,4 @@
-; Inno-Setup-Skript für Traceify (Windows x64)
+﻿; Inno-Setup-Skript für Traceify (Windows x64)
 ; Aufruf aus dem Projektordner, nach dem PyInstaller-Build:
 ;   iscc /DAppVersion=0.3.0 packaging\windows\traceify.iss
 
@@ -41,6 +41,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+; Der Converter darf nicht mitgeliefert werden (keine Weitergabe-Lizenz) – er kommt vom Hersteller
+Name: "oda"; Description: "ODA File Converter für DWG-Export laden und installieren (Freeware, Internet nötig)"; GroupDescription: "Zusatzprogramme:"; Check: not IsAppUpdate
 
 [Files]
 Source: "..\..\dist\Traceify\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -62,6 +64,7 @@ Root: HKA; Subkey: "Software\Classes\Applications\Traceify.exe\SupportedTypes"; 
 Root: HKA; Subkey: "Software\Classes\Applications\Traceify.exe\SupportedTypes"; ValueType: string; ValueName: ".pdf"; ValueData: ""
 
 [Run]
+Filename: "{cmd}"; Parameters: "/c winget install -e --id ODA.ODAFileConverter --no-upgrade --accept-package-agreements --accept-source-agreements"; StatusMsg: "ODA File Converter wird geladen und installiert …"; Flags: runasoriginaluser waituntilterminated; Tasks: oda; Check: not WizardSilent
 Filename: "{app}\Traceify.exe"; Description: "{cm:LaunchProgram,Traceify}"; Flags: nowait postinstall skipifsilent
 ; Update aus Traceify heraus (stilles Setup mit /UPDATE=1): danach Traceify wieder starten
 Filename: "{app}\Traceify.exe"; Flags: nowait runasoriginaluser; Check: IsAppUpdate

@@ -10,7 +10,8 @@ Schritte:
   3. Tesseract OCR installieren (falls nicht vorhanden)
   4. Sprachdaten Deutsch/Englisch herunterladen (Ordner tessdata)
   5. Ollama installieren und ein KI-Modell laden (optional, wird einmal gefragt)
-  6. config.json schreiben
+  6. ODA File Converter (DWG) installieren (nur Windows, Knopf bzw. --ja)
+  7. config.json schreiben
 
 Aufruf:  python traceify/installer.py [--ja] [--ohne-ki] [--modell NAME] [--nur-pruefen]
 """
@@ -76,6 +77,10 @@ TESS_LANGS = ["eng", "deu"]
 OLLAMA_WIN_URL = "https://ollama.com/download/OllamaSetup.exe"
 OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_MODEL = "gemma3:4b"
+# Feste Version mit Prüfsumme (wie im winget-Paket ODA.ODAFileConverter 27.10.0)
+ODA_WIN_URL = ("https://www.opendesign.com/guestfiles/get?filename="
+               "ODAFileConverter_QT6_vc16_amd64dll_27.10.msi")
+ODA_WIN_SHA256 = "10a409fe2c920560576754243ad0b51744bec1d9091f8f8e7417add0e857f63d"
 
 LOG = print  # wird von der GUI ersetzt
 
@@ -142,11 +147,12 @@ def ask(question: str, default: bool, auto: bool | None) -> bool:
     return default if not a else a in ("j", "ja", "y", "yes")
 
 
-def winget(pkg_id: str) -> bool:
+def winget(pkg_id: str, silent: bool = True) -> bool:
     if not have("winget"):
         return False
-    rc = run(["winget", "install", "-e", "--id", pkg_id, "--silent",
-              "--accept-package-agreements", "--accept-source-agreements"], check=False)
+    rc = run(["winget", "install", "-e", "--id", pkg_id,
+              "--accept-package-agreements", "--accept-source-agreements"]
+             + (["--silent"] if silent else []), check=False)
     return rc == 0 or rc == -1978335189  # bereits installiert
 
 
@@ -431,11 +437,62 @@ def status() -> dict:
         ("Python-Umgebung " + VENV_DIR if os.path.exists(venv_python()) else None),
         "Tesseract": find_tesseract(),
         "OCR-Sprachdaten": ", ".join(langs) if langs else None,
-        "Ollama installiert": find_ollama(),
-        "Ollama läuft": ollama_running(load_config().get("ollama_url", OLLAMA_URL)),
-        "KI-Modelle": ", ".join(installed_models(load_config().get("ollama_url", OLLAMA_URL))) or None,
+        **_ai_status(load_config()),
         "ODA File Converter (DWG)": _oda(),
     }
+
+
+def _uses_ollama(cfg: dict) -> bool:
+    return (cfg.get("ki_server") or "ollama") == "ollama"
+
+
+def _ai_status(cfg: dict) -> dict:
+    """KI-Zeilen des Zustandsberichts, passend zum eingestellten Server (Ollama oder vLLM)."""
+    if _uses_ollama(cfg):
+        url = cfg.get("ollama_url", OLLAMA_URL)
+        return {"Ollama installiert": find_ollama(),
+                "Ollama läuft": ollama_running(url),
+                "KI-Modelle": ", ".join(installed_models(url)) or None}
+    try:
+        from .ai import make_client
+        client = make_client(cfg)
+        names = client.model_names()
+        return {"KI-Server": f"{client.version()} ({client.url})",
+                "KI-Modelle": ", ".join(names) or None}
+    except Exception:
+        return {"KI-Server": None, "KI-Modelle": None}
+
+
+def install_oda() -> None:
+    """ODA File Converter laden und installieren; Windows fragt nach Administratorrechten.
+
+    Nicht still: bei ganz stiller MSI-Installation erscheint die Rechteabfrage nicht."""
+    log("ODA File Converter (DWG) wird installiert – bitte die Windows-Abfrage bestätigen …")
+    winget("ODA.ODAFileConverter", silent=False)
+    if _oda():
+        return
+    with tempfile.TemporaryDirectory(prefix="traceify_oda_") as tmp:
+        msi = os.path.join(tmp, "ODAFileConverter.msi")
+        download(ODA_WIN_URL, msi, "ODA File Converter")
+        with open(msi, "rb") as f:
+            if hashlib.sha256(f.read()).hexdigest() != ODA_WIN_SHA256:
+                raise RuntimeError("Prüfsumme des Downloads stimmt nicht")
+        run(["msiexec", "/i", msi, "/passive", "/norestart"], check=False)
+
+
+def ensure_oda() -> None:
+    try:
+        from .export.dwg import ODA_DOWNLOAD_URL, find_oda
+    except ImportError:          # als Skript gestartet: Suche nicht verfügbar
+        return
+    if not find_oda() and IS_WIN:
+        try:
+            install_oda()
+        except Exception as exc:
+            log(f"  Fehler: {exc}")
+    p = find_oda()
+    log(f"ODA File Converter (DWG): {p} ✓" if p else
+        f"ODA File Converter (DWG): nicht verfügbar ✗ – von Hand: {ODA_DOWNLOAD_URL}")
 
 
 def _oda():
@@ -463,7 +520,9 @@ def setup(auto: bool | None = None, with_ai: bool | None = None, model: str | No
         cfg["tessdata_dir"] = bundled_data if (bundled_data and t == bundled_tesseract()[0]) \
             else ensure_tessdata()
     save_config(cfg)
-    if with_ai is not False:
+    if auto:
+        ensure_oda()
+    if with_ai is not False and _uses_ollama(cfg):
         ensure_ollama(cfg, with_ai if with_ai is not None else auto, model)
     cfg.setdefault("ollama_url", OLLAMA_URL)
     save_config(cfg)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.46.0 – 29.11.2026
+### Komponenten
+- **vLLM im Komponenten-Dialog:** Der Dialog prüfte immer Ollama und meldete „KI-Modelle fehlt“, obwohl vLLM verbunden war. Jetzt zeigt er den eingestellten KI-Server und dessen Modelle. Bei vLLM wird Ollama weder als fehlend gemeldet noch nachinstalliert, auch nicht beim ersten Start angeboten.
+- **ODA File Converter (DWG) wird mitinstalliert:** „Fehlendes automatisch installieren“, das Setup (Häkchen) und der DWG-Export laden ihn direkt vom Hersteller (winget, sonst MSI mit Prüfsumme). Windows fragt dabei nach Administratorrechten. Im Setup selbst liegt er nicht, weil keine Weitergabe-Lizenz vorliegt.
+
 ## 0.45.16 – 28.11.2026
 ### Geometrie
 - **Weniger falsche Strichlinien an grauer Tinte:** Hellgraue Linien zerfallen beim Binarisieren in Stücke, und zwischen zwei Linien mit grauer Füllung liegt Grau – beides galt bisher als Papier zwischen Strichen. Jetzt muss die Lücke einer Strichlinie auch im Graubild weiß sein.

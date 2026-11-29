@@ -147,7 +147,7 @@ Nach jedem Konvertieren vergleicht Traceify die Vektoren mit dem Scan: **Abdecku
 
 ### Export und Layer
 
-- **DXF** R12 bis R2018, **DWG** über den kostenlosen [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) (falls installiert), **SVG** und **G-Code**.
+- **DXF** R12 bis R2018, **DWG** über den kostenlosen [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) (wird vom Setup oder unter Werkzeuge → Komponenten geladen und installiert), **SVG** und **G-Code**.
 - Schraffur und Kies als HATCH-Flächen, Maßketten als DIMENSION, Symbole als BLOCK/INSERT, Strichstärken und Linientypen wie im Scan.
 
 | Layer | Inhalt |
@@ -255,7 +255,7 @@ py -3.12 -m venv .venv
 ## Grenzen
 
 - Die Qualität hängt stark vom Scan ab. Empfohlen sind **300 dpi** und klare Linien; bei 150 dpi ist Schrift unter 2 mm kaum lesbar.
-- **DWG** braucht den kostenlosen ODA File Converter; ohne ihn exportiert Traceify DXF, das jedes CAD-Programm öffnet.
+- **DWG** braucht den kostenlosen ODA File Converter (Setup-Häkchen oder Werkzeuge → Komponenten, Windows fragt nach Administratorrechten); ohne ihn exportiert Traceify DXF, das jedes CAD-Programm öffnet.
 - Bemaßungen (DIMENSION) entstehen nur für Maßzahlen mittig zwischen zwei erkannten Maßbegrenzungen; Maße über/unter der Linie (Türen) bleiben Texte. Die Maßlinie aus dem Scan bleibt zusätzlich als Linie stehen.
 - Sehr eng liegende Doppellinien (unter ca. 0,6 mm) verschmelzen im Scan und werden eine Linie.
 - Handschrift liest nur die KI, und auch sie nicht immer.

@@ -1491,13 +1491,14 @@ class MainWindow(QMainWindow):
 
     def _autostart_ollama(self):
         from .. import config, installer
-        ki = config.load().get("ki")
-        if ki is None and installer.FROZEN and not installer.ollama_running():
+        cfg = config.load()
+        ki = cfg.get("ki")
+        if ki is None and installer._uses_ollama(cfg) and installer.FROZEN and not installer.ollama_running():
             # Erster Start der installierten Version: einmal nach der KI fragen
             from PySide6.QtCore import QTimer
             QTimer.singleShot(800, self._ask_first_ai)
             return
-        if ki != "ja" or (config.load().get("ki_server") or "ollama") != "ollama":
+        if ki != "ja" or not installer._uses_ollama(cfg):
             return
 
         def job(_w):
@@ -1856,21 +1857,20 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------- DWG / Support
     def _ensure_oda(self) -> bool:
-        from ..export.dwg import ODA_DOWNLOAD_URL, available
+        from ..export.dwg import available
         if available():
             return True
         r = QMessageBox.question(
             self, "DWG-Export",
             "Für den DWG-Export nutzt Traceify den kostenlosen <b>ODA File Converter</b> "
             "der Open Design Alliance. Er ist nicht installiert.<br><br>"
-            "Download-Seite jetzt öffnen? Nach der Installation funktioniert der DWG-Export "
-            "sofort.<br><br>Alternativ: als DXF exportieren – jedes CAD-Programm öffnet DXF "
+            "Jetzt herunterladen und installieren? Windows fragt dabei nach "
+            "Administratorrechten.<br><br>Alternativ: als DXF exportieren – jedes CAD-Programm öffnet DXF "
             "und kann es als DWG speichern.")
         if r == QMessageBox.Yes:
-            from PySide6.QtCore import QUrl
-            from PySide6.QtGui import QDesktopServices
-            QDesktopServices.openUrl(QUrl(ODA_DOWNLOAD_URL))
-        return False
+            from .components_dialog import ComponentsDialog
+            ComponentsDialog(self, auto_oda=True).exec()
+        return available()
 
     def report_problem(self, kind="fehler"):
         import json
@@ -2077,7 +2077,7 @@ class MainWindow(QMainWindow):
             "nächsten Objekt.<br>"
             "<b>6. Maßstab</b> – automatisch aus der DPI oder per »Maßstab kalibrieren« an "
             "einer bekannten Strecke.<br>"
-            "<b>7. Export</b> – DXF (Strg+E), DWG, G-Code (Strg+G) oder SVG. "
+            "<b>7. Export</b> – DXF (Strg+E), DWG (ODA File Converter: Werkzeuge → Komponenten), G-Code (Strg+G) oder SVG. "
             "Erkannte Maßketten werden im DXF echte Bemaßungen (DIMENSION).<br><br>"
             "<b>Qualität</b> – die Ampel unten rechts zeigt, ob alles erfasst ist; Q markiert "
             "Problemstellen, F8 springt hin.<br>"
