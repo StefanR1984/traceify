@@ -67,4 +67,17 @@ def test_dialog_blendet_ollama_bei_vllm_aus(monkeypatch):
         monkeypatch.setattr(cd.ComponentsDialog, "check", lambda self: None)
         dlg = cd.ComponentsDialog()
         assert dlg.with_ai.isHidden() is weg and dlg.model.isHidden() is weg
+        dlg._show_state({"KI-Server": "<img src=x>"})
+        assert "<img" not in dlg.state.text()
     app.processEvents()
+
+
+def test_programme_mit_festem_pfad(monkeypatch, tmp_path):
+    befehle = []
+    monkeypatch.setattr(installer, "run", lambda cmd, **k: befehle.append(cmd) or 0)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    assert not installer.winget("X") and not befehle
+    exe = tmp_path / "Microsoft" / "WindowsApps" / "winget.exe"
+    exe.parent.mkdir(parents=True)
+    exe.write_bytes(b"")
+    assert installer.winget("X") and befehle[0][0] == str(exe)

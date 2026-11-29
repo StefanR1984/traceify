@@ -148,9 +148,11 @@ def ask(question: str, default: bool, auto: bool | None) -> bool:
 
 
 def winget(pkg_id: str, silent: bool = True) -> bool:
-    if not have("winget"):
+    # fester Pfad: Windows sucht sonst zuerst im aktuellen Ordner
+    exe = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WindowsApps", "winget.exe")
+    if not os.path.lexists(exe):
         return False
-    rc = run(["winget", "install", "-e", "--id", pkg_id,
+    rc = run([exe, "install", "-e", "--id", pkg_id,
               "--accept-package-agreements", "--accept-source-agreements"]
              + (["--silent"] if silent else []), check=False)
     return rc == 0 or rc == -1978335189  # bereits installiert
@@ -477,7 +479,7 @@ def install_oda() -> None:
         with open(msi, "rb") as f:
             if hashlib.sha256(f.read()).hexdigest() != ODA_WIN_SHA256:
                 raise RuntimeError("Prüfsumme des Downloads stimmt nicht")
-        run(["msiexec", "/i", msi, "/passive", "/norestart"], check=False)
+        run([os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "msiexec.exe"), "/i", msi, "/passive", "/norestart"], check=False)
 
 
 def ensure_oda() -> None:

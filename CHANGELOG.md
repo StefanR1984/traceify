@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.46.1 – 29.11.2026
+### Sicherheit
+- winget und msiexec werden mit festem Pfad gestartet (Windows sucht sonst zuerst im aktuellen Ordner); Angaben des KI-Servers erscheinen im Komponenten-Dialog als reiner Text.
+
 ## 0.46.0 – 29.11.2026
 ### Komponenten
 - **vLLM im Komponenten-Dialog:** Der Dialog prüfte immer Ollama und meldete „KI-Modelle fehlt“, obwohl vLLM verbunden war. Jetzt zeigt er den eingestellten KI-Server und dessen Modelle. Bei vLLM wird Ollama weder als fehlend gemeldet noch nachinstalliert, auch nicht beim ersten Start angeboten.

@@ -1,6 +1,8 @@
 """Dialog: Zustand der Komponenten anzeigen und Fehlendes automatisch installieren."""
 from __future__ import annotations
 
+from html import escape
+
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel,
                                QPlainTextEdit, QPushButton, QVBoxLayout)
 
@@ -78,7 +80,7 @@ class ComponentsDialog(QDialog):
         self._run(lambda _w: installer.status(), self._show_state)
 
     def _show_state(self, st: dict):
-        rows = "".join(f"<tr><td>{k}</td><td>{'✅ ' + str(v) if v else '❌ fehlt'}</td></tr>"
+        rows = "".join(f"<tr><td>{k}</td><td>{'✅ ' + escape(str(v)) if v else '❌ fehlt'}</td></tr>"
                        for k, v in st.items())
         self.state.setText(f"<table cellspacing=4>{rows}</table>")
 
