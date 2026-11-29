@@ -189,6 +189,7 @@ def test_gui_vllm_server_waehlen_und_chat(tmp_path, fake_vllm, monkeypatch):
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     from traceify.gui.ai_panel import AiPanel, ServerDialog
     p = AiPanel()
+    assert "Ollama" in p.chat.toPlainText() and "auf deinem Rechner" in p.chat.toPlainText()
     p.refresh()
     _wait(app, lambda: "nicht erreichbar" in p.status.text())
     _wait(app, lambda: not p.workers)
@@ -212,6 +213,12 @@ def test_gui_vllm_server_waehlen_und_chat(tmp_path, fake_vllm, monkeypatch):
     assert cfg["ki_server"] == "openai" and cfg["openai_model"] == "Qwen/Qwen2.5-VL-7B-Instruct"
     res = p.assistant.ask("Toleranz hoch")
     assert res["aktionen"][0]["wert"] == 2.5
+    # Text passt zum eingestellten Server (anderer Rechner → nicht „bleibt auf deinem Rechner“)
+    p.clear_chat()
+    p.client.url = "http://192.168.0.5:8000/v1"
+    p._say_server(cfg)
+    t = p.chat.toPlainText()
+    assert "vLLM" in t and "192.168.0.5" in t and "Ollama" not in t and "deinem Rechner" not in t
     # zurück auf Ollama: eigenes Modell bleibt getrennt gespeichert
     p.set_server({"ki_server": "ollama", "ollama_url": "http://127.0.0.1:9"})
     assert config.load()["openai_model"] == "Qwen/Qwen2.5-VL-7B-Instruct"

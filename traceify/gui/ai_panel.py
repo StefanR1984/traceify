@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+from urllib.parse import urlsplit
 import traceback
 
 from PySide6.QtCore import Qt, QThread, Signal
@@ -12,7 +13,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, 
 
 from .. import config
 from ..ai import (RECOMMENDED_MODELS, RECOMMENDED_VLLM_MODELS, SERVER_KINDS, Assistant,
-                  make_client, model_key)
+                  make_client, model_key, server_label)
 
 
 class ServerDialog(QDialog):
@@ -235,8 +236,7 @@ class AiPanel(QWidget):
         row.addWidget(self.btn_send)
         lay.addLayout(row)
 
-        self.say("system", "Lokale KI über <b>Ollama</b>. Alles bleibt auf deinem Rechner. "
-                 "Bildfunktionen brauchen ein Bildmodell (z. B. gemma3 oder qwen2.5vl).")
+        self._say_server(cfg)
         from .tips import AI, apply_tips
         apply_tips(self, AI)
         self.refresh()
@@ -323,9 +323,20 @@ class AiPanel(QWidget):
         self.model.blockSignals(True)
         self.model.setCurrentText(self.assistant.model)
         self.model.blockSignals(False)
-        self.say("system", f"KI-Server: {html.escape(SERVER_KINDS[cfg['ki_server']])} "
-                           f"({html.escape(getattr(self.client, 'url', ''))})")
+        self._say_server(cfg)
         self.refresh()
+
+    def _say_server(self, cfg: dict):
+        """Eingestellten KI-Server nennen und sagen, wohin Bilder und Texte gehen."""
+        url = getattr(self.client, "url", "")
+        try:
+            local = urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1")
+        except ValueError:
+            local = False
+        self.say("system", f"KI-Server: <b>{html.escape(server_label(cfg))}</b> ({html.escape(url)}). "
+                 + ("Alles bleibt auf deinem Rechner. " if local
+                    else "Bilder und Texte gehen an diesen Server. ")
+                 + "Bildfunktionen brauchen ein Bildmodell (VL/Vision).")
 
     def _on_refresh(self, res):
         cfg = config.load()

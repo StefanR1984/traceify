@@ -13,10 +13,10 @@ VLLM = {"ki_server": "openai", "openai_url": "http://127.0.0.1:9/v1"}
 
 
 def test_status_zeigt_vllm_statt_ollama(monkeypatch):
-    monkeypatch.setattr(OpenAICompatClient, "model_names", lambda self: ["Qwen3.8-27B"])
-    monkeypatch.setattr(OpenAICompatClient, "version", lambda self: "vLLM 0.34.0")
+    monkeypatch.setattr(OpenAICompatClient, "model_names", lambda self: ["Beispiel-Modell"])
+    monkeypatch.setattr(OpenAICompatClient, "version", lambda self: "vLLM 1.2.3")
     st = installer._ai_status(VLLM)
-    assert st["KI-Modelle"] == "Qwen3.8-27B" and "vLLM 0.34.0" in st["KI-Server"]
+    assert st["KI-Modelle"] == "Beispiel-Modell" and "vLLM 1.2.3" in st["KI-Server"]
     assert not any("Ollama" in k for k in st)
 
 

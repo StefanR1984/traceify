@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.46.3 – 29.11.2026
+### KI
+- **Begrüßung im KI-Assistenten passt zum eingestellten Server:** Bisher stand dort immer „Lokale KI über Ollama. Alles bleibt auf deinem Rechner“, auch bei vLLM auf einem anderen Rechner. Jetzt nennt sie Server und Adresse und sagt, ob Bilder und Texte den Rechner verlassen.
+
 ## 0.46.2 – 29.11.2026
 ### Einstellungen
 - **KI-Server-Einstellung geht nicht mehr verloren:** Die Einstellungsdatei wird jetzt in einem Zug ersetzt, und jede Stelle ändert nur ihre eigenen Werte. Vorher konnte ein gleichzeitiger Zugriff (zweites Fenster, Update-Suche) alles auf Standard zurücksetzen, und eine laufende Nachinstallation schrieb am Ende alte Werte zurück. Eine beschädigte Datei bleibt als `config.json.defekt` erhalten.
