@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.46.2 – 29.11.2026
+### Einstellungen
+- **KI-Server-Einstellung geht nicht mehr verloren:** Die Einstellungsdatei wird jetzt in einem Zug ersetzt, und jede Stelle ändert nur ihre eigenen Werte. Vorher konnte ein gleichzeitiger Zugriff (zweites Fenster, Update-Suche) alles auf Standard zurücksetzen, und eine laufende Nachinstallation schrieb am Ende alte Werte zurück. Eine beschädigte Datei bleibt als `config.json.defekt` erhalten.
+
 ## 0.46.1 – 29.11.2026
 ### Sicherheit
 - winget und msiexec werden mit festem Pfad gestartet (Windows sucht sonst zuerst im aktuellen Ordner); Angaben des KI-Servers erscheinen im Komponenten-Dialog als reiner Text.

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from .installer import CONFIG_PATH  # Benutzerordner (auch für die EXE)
+from .installer import CONFIG_PATH, update_json  # Benutzerordner (auch für die EXE)
 
 DEFAULTS = {
     "tesseract_cmd": None,
@@ -30,11 +30,7 @@ def load() -> dict:
 
 
 def save(updates: dict) -> dict:
-    cfg = load()
-    cfg.update(updates)
     try:
-        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=2, ensure_ascii=False)
+        return update_json(CONFIG_PATH, updates, DEFAULTS)
     except OSError:
-        pass
-    return cfg
+        return {**load(), **updates}

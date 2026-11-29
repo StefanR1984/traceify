@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
 
@@ -98,9 +99,47 @@ def load_config() -> dict:
         return {}
 
 
-def save_config(cfg: dict) -> None:
-    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=2, ensure_ascii=False)
+_CONFIG_LOCK = threading.Lock()
+
+
+def update_json(path: str, updates: dict, defaults: dict | None = None) -> dict:
+    """Nur die angegebenen Werte ändern; die Datei wird in einem Zug ersetzt.
+
+    Sonst liest ein zweiter Thread/Prozess eine halb geschriebene Datei und schreibt
+    danach nur noch Standardwerte zurück. Nicht lesbar → OSError, nichts wird überschrieben."""
+    with _CONFIG_LOCK:
+        cfg = dict(defaults or {})
+        try:
+            with open(path, encoding="utf-8") as f:
+                stored = json.load(f)
+            if not isinstance(stored, dict):
+                raise ValueError("keine Einstellungen")
+            cfg.update(stored)
+        except FileNotFoundError:
+            pass
+        except ValueError:                        # beschädigt: zur Seite legen, nicht verwerfen
+            shutil.copyfile(path, path + ".defekt")
+        cfg.update(updates)
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, indent=2, ensure_ascii=False)
+            for n in range(20):
+                try:
+                    os.replace(tmp, path)
+                    break
+                except PermissionError:           # Windows: Datei wird gerade gelesen
+                    if n == 19:
+                        raise
+                    time.sleep(0.05)
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        return cfg
+
+
+def save_config(updates: dict) -> None:
+    update_json(CONFIG_PATH, updates)
 
 
 def run(cmd, check=True, **kw) -> int:
@@ -405,7 +444,7 @@ def ensure_ollama(cfg: dict, auto: bool | None, model: str | None) -> None:
         want = ask("KI-Funktionen nutzen? Dafür wird Ollama installiert (lokal, kostenlos).",
                    True, auto)
         cfg["ki"] = "ja" if want else "nein"
-        save_config(cfg)
+        save_config({"ki": cfg["ki"]})
         if not want:
             return
         exe = install_ollama()
@@ -421,7 +460,7 @@ def ensure_ollama(cfg: dict, auto: bool | None, model: str | None) -> None:
         log(f"KI-Modell {model}: vorhanden ✓")
     elif ask(f"KI-Modell {model} (ca. 3–8 GB) jetzt herunterladen?", True, auto):
         pull_model(model)
-    save_config(cfg)
+    save_config({"ki": cfg["ki"], "ollama_model": model})
 
 
 # ---------------------------------------------------------- Hauptablauf
@@ -521,13 +560,15 @@ def setup(auto: bool | None = None, with_ai: bool | None = None, model: str | No
         bundled_data = bundled_tesseract()[1]
         cfg["tessdata_dir"] = bundled_data if (bundled_data and t == bundled_tesseract()[0]) \
             else ensure_tessdata()
-    save_config(cfg)
+        save_config({k: cfg[k] for k in ("tesseract_cmd", "tessdata_dir")})
     if auto:
         ensure_oda()
     if with_ai is not False and _uses_ollama(cfg):
         ensure_ollama(cfg, with_ai if with_ai is not None else auto, model)
-    cfg.setdefault("ollama_url", OLLAMA_URL)
-    save_config(cfg)
+    cfg = load_config()      # neu lesen: während der Installation kann sich etwas geändert haben
+    if "ollama_url" not in cfg:
+        cfg["ollama_url"] = OLLAMA_URL
+        save_config({"ollama_url": OLLAMA_URL})
     log("=== Einrichtung abgeschlossen ===")
     return cfg
 
