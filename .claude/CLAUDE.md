@@ -601,7 +601,7 @@ Trefferquote 81–93 % (UG3 99,6 %, Dach 60,7 %), Genauigkeit 90–97 % (DG 82 %
    Schraffurwände werden an Otsu schwarz mit 1–2-px-Löchern bzw. Streifen → Vollfläche, PLAN1_OG1 93,6 → 69,6 %); CV 0,5/0,4
    (mehr Plan7, aber Gitter in PLAN3/Sim). KI `suggest_settings`: alle 9 „sauber“ = Standard, 2× „umriss“ (falsch) → nicht eingebaut.
    Messskripte im Notizordner (`exp.py`, `wcmp.py`).
-3a. **KI-Nachlesen echt getestet (0.39.0, 19.11.)** mit Gemma-4-26B-A4B über vLLM (`http://192.168.0.160:11435/v1`):
+3a. **KI-Nachlesen echt getestet (0.39.0, 19.11.)** mit Gemma-4-26B-A4B über vLLM:
    `core/text_slots.py` (Stellen ohne sichere Lesung, Linien ≥ 3 mm weg; `normalize`, `plausible`, `accept`),
    `ai.read_unrecognized` liest jede Stelle zweimal (Rand 0,6/1,5 mm, 8 Threads, ~4 Stellen/s), `apply_text_fixes`.
    Befunde PLAN2: KI liest Fehlstellen an richtiger Lage zu ~80–90 % (Orakel), Problem ist die Stellensuche (alte
