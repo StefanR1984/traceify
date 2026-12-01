@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.47.1 – 01.12.2026
+### Texterkennung
+- **Sichtbare Fehllesungen weichen:** Steht an einer Stelle Unsinn („113°“, „1135“, „23%“) und lesen beide Vergrößerungen dort übereinstimmend Plantext („1.13⁵“), wird er ersetzt. Maße, Planbegriffe und Abkürzungen („WC“) bleiben unangetastet.
+- Auch vierbuchstabige Wörter („Flur“, „Putz“) und umbrochene Raumnummern („0201-03-“) werden vergrößert nachgelesen; „ı“ wird zu „i“ („Kamın“ → „Kamin“).
+- Gemessen an 17 echten Plots: Texte richtig 2158 → 2182, Wörter falsch 263 → 250, Trefferquote ±0,01. Simulation 1350 → 1351 richtig, 653 → 651 falsch. Alle 16 Scans unverändert.
+
 ## 0.47.0 – 01.12.2026
 ### Texterkennung
 - **Zweite, vergrößerte Seitenlesung:** Nach der normalen Texterkennung liest Traceify das Schriftbild noch einmal 1,5- und 2-fach vergrößert. Übernommen wird nur, was beide Male an derselben Stelle gleich gelesen wurde und wie Plantext aussieht (Maß, Raumnummer, Raumname) – auf freier Fläche oder als Ergänzung einer Lesung („201-02-04017 Flur“ → „0201-02-04017 Flur“, „410“ → „4.10“). Andere Texte bleiben unverändert. Nicht bei groben Scans unter ~130 dpi und Bildern über 36 Megapixel.

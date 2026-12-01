@@ -3,7 +3,8 @@
 Kleine Schrift und Maße übersieht Tesseract in Originalgröße oft, findet sie aber vergrößert. Einzeln
 bringt jede Vergrößerung viel Unsinn – übernommen wird nur, was beide Male an derselben Stelle gleich
 gelesen wurde und wie Plantext aussieht, und nur auf freier Fläche oder als Ergänzung einer
-Lesung („201-02-04017 Flur“ → „0201-02-04017 Flur“, „410“ → „4.10“). Andere vorhandene Texte bleiben unangetastet.
+Lesung („201-02-04017 Flur“ → „0201-02-04017 Flur“, „410“ → „4.10“) oder anstelle
+sichtbarer Fehllesungen („113°“, „1135“). Andere vorhandene Texte bleiben unangetastet.
 """
 from __future__ import annotations
 
@@ -26,12 +27,22 @@ _FORMS = [re.compile(p) for p in (
     r"\d{2,4}(-\d{2,5}){1,3}( [A-ZÄÖÜ][\w.\-]+( \w+)?)?",        # 0201-02-04017 Flur
     r"0\d{4}",                                                   # 04017
     r"\d\.\d\d[a-c]? [A-ZÄÖÜ][\w.\-/ ]+",                        # 2.18 Flur
-    r"[A-ZÄÖÜ][a-zäöüß]{4,}[-.]?",                               # Hausmeister
+    r"\d{4}(-\d\d){0,2}-",                                       # 0201-03- (Nummer umbrochen)
+    r"[A-ZÄÖÜ][a-zäöüß]{3,}[-.]?",                               # Hausmeister, Flur
 )]
 
 
 def looks_like_plan_text(s: str) -> bool:
     return any(p.fullmatch(s) for p in _FORMS)
+
+
+def _junk(s: str, lex) -> bool:
+    """Sichtbare Fehllesung („113°“, „1135“, „23%“), die einer bestätigten Lesung weicht."""
+    from .dimensions import _garbage
+    from .text_slots import DIM
+    if looks_like_plan_text(s) or DIM.match(s):
+        return False
+    return _garbage(s, lex)
 
 
 def _core(s: str) -> str:
@@ -53,15 +64,17 @@ def _inside(p, b, pad=4) -> bool:
     return b[0] - pad <= p[0] <= b[0] + b[2] + pad and b[1] - pad <= p[1] <= b[1] + b[3] + pad
 
 
-def add(texts: List[Text], boxes: list, new: Text, box) -> bool:
-    """Text übernehmen: frei → anhängen, verlängert vorhandene Lesungen → ersetzen, sonst verwerfen."""
+def add(texts: List[Text], boxes: list, new: Text, box, lex=()) -> bool:
+    """Text übernehmen: frei → anhängen; verlängert vorhandene Lesungen oder diese sind
+    Fehllesungen → ersetzen; sonst verwerfen."""
     near = [i for i, b in enumerate(boxes)
             if _inside((box[0] + box[2] / 2, box[1] + box[3] / 2), b)
             or _inside((b[0] + b[2] / 2, b[1] + b[3] / 2), box, 0)]
     n = _core(new.text)
     for i in near:
         old = texts[i].text
-        if not _core(old) or _core(old) not in n or len(old) >= len(new.text):
+        longer = _core(old) and _core(old) in n and len(old) < len(new.text)
+        if not longer and not _junk(old, lex):
             return False
     for i in reversed(near):
         del texts[i], boxes[i]
@@ -70,7 +83,7 @@ def add(texts: List[Text], boxes: list, new: Text, box) -> bool:
     return True
 
 
-def read(src: np.ndarray, s, texts: List[Text], boxes: list, run=None) -> int:
+def read(src: np.ndarray, s, texts: List[Text], boxes: list, run=None, lex=None) -> int:
     """Schriftbild src (schwarz auf weiß, wie `recognize` es liest) nachlesen; Texte und Boxen in
     Pixeln von src, Listen werden ergänzt. Gibt die Zahl der Übernahmen zurück."""
     import cv2
@@ -79,6 +92,9 @@ def read(src: np.ndarray, s, texts: List[Text], boxes: list, run=None) -> int:
     if src.size > MAX_PIXELS or len(texts) != len(boxes):
         return 0
     run = run or (lambda im: _run(im, s))
+    if lex is None:
+        from .lexicon import Lexicon
+        lex = Lexicon()
     H, W = src.shape
     ks = [0, 1] if s.vertical_text else [0]
 
@@ -99,5 +115,5 @@ def read(src: np.ndarray, s, texts: List[Text], boxes: list, run=None) -> int:
             else:                                        # von unten nach oben, Grundlinie rechts
                 box, pos, ang = (y, H - (x + w), h, w), (y + h, H - x), 90.0
             box = tuple(int(round(v)) for v in box)
-            n += add(texts, boxes, Text(t, pos, h * 0.8, ang), box)
+            n += add(texts, boxes, Text(t, pos, h * 0.8, ang), box, lex)
     return n

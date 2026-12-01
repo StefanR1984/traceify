@@ -190,7 +190,7 @@ def _run(gray: np.ndarray, s: OcrSettings, run_lines=None, detail=None):
                                      output_type=pytesseract.Output.DICT)
     raw = []
     for i, txt in enumerate(data["text"]):
-        txt = (txt or "").strip()
+        txt = (txt or "").strip().replace("ı", "i")      # türkisches ı („Kamın“) gibt es auf deutschen Plänen nicht
         try:
             conf = float(data["conf"][i])
         except (TypeError, ValueError):
@@ -769,7 +769,7 @@ def recognize(gray: np.ndarray, s: OcrSettings, px_per_mm: float = 0.0, zoom: in
         page = src
         if plot:     # ohne Entflecken: feine Striche kleiner Schrift bleiben (Scans: zu viel Rauschen)
             page = 255 - text_layer((detail < 128).astype(np.uint8) * 255, px_per_mm, s.max_char_mm)
-        second_read.read(page, s, texts, boxes)
+        second_read.read(page, s, texts, boxes, lex=lex)
     if zoom != 1:
         boxes = [(x // zoom, y // zoom, -(-w // zoom), -(-h // zoom)) for x, y, w, h in boxes]
     return texts, boxes

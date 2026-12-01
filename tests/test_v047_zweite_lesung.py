@@ -45,3 +45,14 @@ def test_verlorener_punkt_wird_ergaenzt_aber_nie_umgekehrt():
     assert not SR.add(texts, boxes, Text("10", (10, 22), 10), (10, 10, 30, 12))
     texts, boxes = [Text("1⁵", (10, 22), 10)], [(10, 10, 20, 12)]
     assert not SR.add(texts, boxes, Text("15", (10, 22), 10), (10, 10, 20, 12))
+
+
+def test_fehllesung_weicht_richtige_bleibt():
+    from traceify.core.lexicon import Lexicon
+    lex, box = Lexicon(), (10, 10, 40, 12)
+    for old in ("113°", "1135", "23%", "283°"):
+        texts, boxes = [Text(old, (10, 22), 10)], [box]
+        assert SR.add(texts, boxes, Text("1.13⁵", (10, 22), 10), box, lex) and [t.text for t in texts] == ["1.13⁵"]
+    for old in ("2.40", "14⁷⁵", "0.27 Druckerpool", "Flur", "seht", "WC", "150", "0203-01-"):
+        texts, boxes = [Text(old, (10, 22), 10)], [box]
+        assert not SR.add(texts, boxes, Text("1.13⁵", (10, 22), 10), box, lex), old
