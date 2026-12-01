@@ -18,7 +18,7 @@ Traceify wandelt gescannte Baupläne, technische Zeichnungen, Skizzen und Logos 
 - **Eingabe:** PNG, JPG, BMP, TIFF, GIF, WebP und PDF (mehrseitig, Scan- oder CAD-PDF).
 - **Zwei Modi:** *CAD – Mittellinie* für Pläne und Zeichnungen, *CNC – Umriss* für Logos und Frästeile.
 - **Für Baupläne gemacht:** Schräglage, Strichlinien, Strichstärken, Wände, Schraffur als HATCH-Fläche, Kies, Treppen, Maßketten als DIMENSION, Maßstab aus dem Plan.
-- **Texterkennung** (Tesseract eingebaut) in allen Richtungen, mit Maßzahlen samt Hochziffern („2.38⁵“) und Wörterbuch für Planbegriffe.
+- **Texterkennung** (Tesseract eingebaut) in allen Richtungen, mit Maßzahlen samt Hochziffern („2.38⁵“), zweiter vergrößerter Lesung für kleine Schrift und Wörterbuch für Planbegriffe.
 - **Nacharbeiten im Programm:** Radierer, Stift, Bereiche, CAD-Werkzeuge mit Fang, Stutzen und Dehnen, Symbole als Blöcke.
 - **Export:** DXF (R12–R2018), DWG (über ODA File Converter), SVG, G-Code mit Radiuskorrektur und Haltestegen.
 - **Lokale KI** über Ollama oder vLLM: Einstellungen wählen, Texte prüfen, Handschrift lesen, Chat mit Aufträgen, Stapel mit Regeln in Klartext. Keine Daten ins Internet.

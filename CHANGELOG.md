@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.47.0 – 01.12.2026
+### Texterkennung
+- **Zweite, vergrößerte Seitenlesung:** Nach der normalen Texterkennung liest Traceify das Schriftbild noch einmal 1,5- und 2-fach vergrößert. Übernommen wird nur, was beide Male an derselben Stelle gleich gelesen wurde und wie Plantext aussieht (Maß, Raumnummer, Raumname) – auf freier Fläche oder als Ergänzung einer Lesung („201-02-04017 Flur“ → „0201-02-04017 Flur“, „410“ → „4.10“). Andere Texte bleiben unverändert. Nicht bei groben Scans unter ~130 dpi und Bildern über 36 Megapixel.
+- Gemessen an 17 echten Plots: Texte richtig 2109 → 2158, Wörter falsch 268 → 263, Trefferquote höchstens −0,11. Simulation 1275 → 1350 richtig, 641 → 653 falsch, Trefferquote −0,36 … +0,25. Alle 16 Scans unverändert. Dauert an zwei gemessenen A3-Plots 11 und 18 Sekunden länger.
+
 ## 0.46.4 – 01.12.2026
 ### Geometrie
 - **Keine doppelten Linien mehr übereinander:** Linien, die höchstens 0,05 mm neben einer längeren Linie gleicher Art und ganz in deren Bereich liegen, werden gestrichen – im CAD stören sie beim Fangen und Löschen. Es wird nichts verschoben; Schraffur, Strichlinien über durchgezogenen Linien und andere Farben bleiben.

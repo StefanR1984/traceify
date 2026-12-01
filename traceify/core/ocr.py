@@ -33,6 +33,7 @@ class OcrSettings:
     erase_padding: int = 2
     fix_numbers: bool = True       # Maßzahlen nachlesen: fehlende/falsche Kommas ergänzen
     thin_bold: bool = True         # fette Schrift vor der Erkennung ausdünnen
+    second_read: bool = True       # vergrößert nachlesen (kleine Schrift), siehe second_read.py
     dictionary: bool = True        # verstümmelte Wörter mit dem Wörterbuch für Planbegriffe
                                    # korrigieren (Zahlen bleiben unverändert)
 
@@ -663,8 +664,9 @@ def recognize(gray: np.ndarray, s: OcrSettings, px_per_mm: float = 0.0, zoom: in
         return [], []
     src = gray
     ink = gray < 128
-    if detail is not None and detail.shape == gray.shape and px_per_mm > 0 and ink.any() \
-            and np.percentile(detail[ink], 25) <= 10:
+    plot = (detail is not None and detail.shape == gray.shape and px_per_mm > 0 and ink.any()
+            and np.percentile(detail[ink], 25) <= 10)
+    if plot:
         # grau gedruckte Linien (Türschwenk, Hilfslinien) kreuzen Raumstempel und reißen Buchstaben
         # in text_layer mit weg: nur Tinte mit dunklem Kern in der Nähe ist Schrift. Nur bei Plots
         # mit tiefschwarzer Schrift (≥ 25 % der Tinte fast schwarz) – in Scans ist Schrift oft grau
@@ -762,6 +764,12 @@ def recognize(gray: np.ndarray, s: OcrSettings, px_per_mm: float = 0.0, zoom: in
         dimensions.tidy_numbers(texts)
         if detail is not None:
             quarter_superscripts(detail, texts, boxes)
+    if s.second_read and zoom == 1 and px_per_mm > 0:
+        from . import second_read
+        page = src
+        if plot:     # ohne Entflecken: feine Striche kleiner Schrift bleiben (Scans: zu viel Rauschen)
+            page = 255 - text_layer((detail < 128).astype(np.uint8) * 255, px_per_mm, s.max_char_mm)
+        second_read.read(page, s, texts, boxes)
     if zoom != 1:
         boxes = [(x // zoom, y // zoom, -(-w // zoom), -(-h // zoom)) for x, y, w, h in boxes]
     return texts, boxes
