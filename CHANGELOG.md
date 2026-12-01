@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.46.4 – 01.12.2026
+### Geometrie
+- **Keine doppelten Linien mehr übereinander:** Linien, die höchstens 0,05 mm neben einer längeren Linie gleicher Art und ganz in deren Bereich liegen, werden gestrichen – im CAD stören sie beim Fangen und Löschen. Es wird nichts verschoben; Schraffur, Strichlinien über durchgezogenen Linien und andere Farben bleiben.
+- Gemessen an echten Plots: Objekte 32892 → 32373, Brüche 5412 → 5026, Trefferquote höchstens −0,02, Texte gleich. Simulation Objekte −7 %, Trefferquote bis −0,27 (PLAN3_OG4), sonst höchstens −0,09, Texte gleich. Scans Splitter bis −33 %, Schraffurflächen gleich; gezählte offene Enden etwas höher – an fünf Scans nachgezählt hingen diese Enden vorher nur an ihrer eigenen Doppelung.
+
 ## 0.46.3 – 29.11.2026
 ### KI
 - **Begrüßung im KI-Assistenten passt zum eingestellten Server:** Bisher stand dort immer „Lokale KI über Ollama. Alles bleibt auf deinem Rechner“, auch bei vLLM auf einem anderen Rechner. Jetzt nennt sie Server und Adresse und sagt, ob Bilder und Texte den Rechner verlassen.
