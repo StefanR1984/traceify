@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.47.3 – 02.12.2026
+### Geschwindigkeit
+- **Texterkennung schneller:** Tesseract versucht unsichere Zeilen nicht mehr zusätzlich invertiert (weiß auf schwarz) zu lesen – auf Plänen kommt das nicht vor. Ein A3-Plot ist dadurch 7–15 % schneller fertig (gemessen 88 → 79 s, 42 → 35 s, 48 → 45 s).
+- Ergebnis praktisch gleich: echte Plots Texte richtig 2191 → 2193, Wörter falsch 242 → 240, Trefferquote ±0,03. Simulation 1355 → 1364 richtig, 648 → 641 falsch, Trefferquote −0,13 … +0,19. Scans fast gleich (image-11 Objekte −2 %).
+
 ## 0.47.2 – 02.12.2026
 ### Texterkennung
 - **Raumstempel:** Raumnummern wie „0201-03-03015“ werden am Plan selbst geprüft. Kommt ein Präfix im Plan mindestens dreimal vor, wird eine seltene Lesung, die sich nur in der ersten Ziffer unterscheidet oder der sie fehlt, daran angeglichen („9201-…“ bzw. „201-…“ → „0201-…“). Maße und andere Zahlen bleiben unverändert.

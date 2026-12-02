@@ -159,7 +159,7 @@ def test_tessdata_ordner_mit_leerzeichen(tmp_path, monkeypatch):
     monkeypatch.setattr("traceify.installer.bundled_tesseract", lambda: (None, None))
     monkeypatch.setattr(ocr, "_LANG_CACHE", {})
     monkeypatch.setenv("TESSDATA_PREFIX", "")
-    assert ocr._tess_config() == ""               # keine Pfad-Option mit Anführungszeichen
+    assert ocr._tess_config() == "-c tessedit_do_invert=0"   # keine Pfad-Option mit Anführungszeichen
     assert os.environ["TESSDATA_PREFIX"] == str(d)
     assert "eng" in ocr.available_languages()
     img = np.full((200, 700), 255, np.uint8)

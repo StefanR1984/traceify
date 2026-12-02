@@ -70,7 +70,8 @@ def _tess_config() -> str:
     Tesseract den Pfad samt Anführungszeichen bekam („"D:\\…\\tessdata"/deu.traineddata“ ließ
     sich nicht öffnen). Mit der Umgebungsvariable gibt es das Problem nicht, auch nicht bei
     Leerzeichen im Pfad. Tesseract 5 erwartet dort den tessdata-Ordner selbst.
-    Rückgabe: zusätzliche Optionen für den Aufruf (derzeit immer leer)."""
+    Rückgabe: zusätzliche Optionen für den Aufruf. tessedit_do_invert=0: Tesseract liest unsichere
+    Zeilen sonst zusätzlich invertiert (weiß auf schwarz) – auf Plänen sinnlos, kostet ~20 % der Zeit."""
     import os
     from .. import config
     from ..installer import bundled_tesseract
@@ -78,7 +79,7 @@ def _tess_config() -> str:
     d = bd if (exe and bd) else config.load().get("tessdata_dir")
     if d and os.path.isdir(d) and any(f.endswith(".traineddata") for f in os.listdir(d)):
         os.environ["TESSDATA_PREFIX"] = d
-    return ""
+    return "-c tessedit_do_invert=0"
 
 
 _NO_WINDOW = 0x08000000   # CREATE_NO_WINDOW
