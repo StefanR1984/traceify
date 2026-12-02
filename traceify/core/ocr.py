@@ -770,6 +770,9 @@ def recognize(gray: np.ndarray, s: OcrSettings, px_per_mm: float = 0.0, zoom: in
         if plot:     # ohne Entflecken: feine Striche kleiner Schrift bleiben (Scans: zu viel Rauschen)
             page = 255 - text_layer((detail < 128).astype(np.uint8) * 255, px_per_mm, s.max_char_mm)
         second_read.read(page, s, texts, boxes, lex=lex)
+    if s.dictionary:
+        from .lexicon import fix_room_codes
+        fix_room_codes(texts)
     if zoom != 1:
         boxes = [(x // zoom, y // zoom, -(-w // zoom), -(-h // zoom)) for x, y, w, h in boxes]
     return texts, boxes

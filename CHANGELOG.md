@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.47.2 – 02.12.2026
+### Texterkennung
+- **Raumstempel:** Raumnummern wie „0201-03-03015“ werden am Plan selbst geprüft. Kommt ein Präfix im Plan mindestens dreimal vor, wird eine seltene Lesung, die sich nur in der ersten Ziffer unterscheidet oder der sie fehlt, daran angeglichen („9201-…“ bzw. „201-…“ → „0201-…“). Maße und andere Zahlen bleiben unverändert.
+- Abgekürzte Raumnamen behalten ihren Punkt („Waschr“ → „Waschr.“, „Putzr“ → „Putzr.“). Das Wörterbuch kennt weitere Raumnamen aus Schul- und Verwaltungsbauten (Lehrmittelraum, Leiterraum, Großraumbüro, Unterrichtsraum u. a.).
+- Gemessen an 17 echten Plots: Texte richtig 2182 → 2191, Wörter falsch 250 → 242, Geometrie unverändert. Simulation 1351 → 1355 richtig, 651 → 648 falsch. Alle 16 Scans unverändert.
+
 ## 0.47.1 – 01.12.2026
 ### Texterkennung
 - **Sichtbare Fehllesungen weichen:** Steht an einer Stelle Unsinn („113°“, „1135“, „23%“) und lesen beide Vergrößerungen dort übereinstimmend Plantext („1.13⁵“), wird er ersetzt. Maße, Planbegriffe und Abkürzungen („WC“) bleiben unangetastet.

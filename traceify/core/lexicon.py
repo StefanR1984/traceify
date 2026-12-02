@@ -11,6 +11,7 @@ Zahlen werden nie verändert – eine falsch „korrigierte“ Maßzahl wäre sc
 from __future__ import annotations
 
 import re
+from collections import Counter
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 # Typische Begriffe auf Bauplänen (Raumnamen, Bauteile, Angaben, Abkürzungen). Groß-/
@@ -43,6 +44,8 @@ Personal Personalraum Aufenthalt Aufenthaltsraum Sozialraum Umkleide Pausenraum
 Klasse Klassenzimmer Fachraum Werkraum Lehrer Lehrerzimmer Werkstatt
 Teeküche Druckerpool Putzkammer Putzraum Garderobe Besprechung Vorstand Kopierer Drucker
 Tresor Abmessungen Hersteller
+Lehrmittelraum Leiter Leiterraum Großraumbüro Unterrichtsraum Schulungsraum Sanitätsraum Dienstraum
+Hausmeister Mittagsbetreuung Vorbereitung Innenhof Pausenhalle Pausenfläche
 Labor Rezeptur Notdienst Beratung Verkauf Verkaufsraum Handverkauf Offizin Sichtwahl
 Freiwahl Arbeitsplatz Kasse Theke Tresen Schübe Regal Regale Schrank Schränke
 Helferinnen Mitarbeiter Empfang Anmeldung Wartezimmer Warteraum Behandlung
@@ -271,6 +274,10 @@ def correct(text: str, lex: Lexicon, sure: bool = False) -> Tuple[str, int, int]
             n_known += 1
             out.append(t)
             continue
+        if not tail and core.endswith("r") and core + "aum" in lex:
+            n_known += 1                  # Abkürzung „Waschr.“: OCR verliert den Punkt
+            out.append(t + ".")
+            continue
         hit = lex.best(core, loose=not sure) or (_cut_end(core, lex) if i == len(toks) - 1 and not tail else None)
         if hit is None:
             out.append(t)
@@ -279,6 +286,24 @@ def correct(text: str, lex: Lexicon, sure: bool = False) -> Tuple[str, int, int]
         out.append(_case_like(core, hit[0]) + tail)
     return " ".join(out), n_words, n_known
 
+
+
+_CODE = re.compile(r"(?<![\d.])(\d{3,4})(?=-\d\d-)")
+
+
+def fix_room_codes(texts) -> None:
+    """Raumnummern wie „0201-03-03015“: Tesseract liest die führende 0 als 9 oder verliert sie.
+    Ein Präfix, das im Plan mindestens dreimal vorkommt, ersetzt ein seltenes, das sich nur in
+    der ersten Ziffer unterscheidet oder dem sie fehlt – sonst bleiben Zahlen unverändert."""
+    n = Counter(m.group(1) for t in texts for m in _CODE.finditer(t.text) if len(m.group(1)) == 4)
+    common = {p for p, k in n.items() if k >= 3}
+
+    def fix(m):
+        p = m.group(1)
+        c = {q for q in common if q != p and q[1:] == p[-3:] and (len(p) == 3 or n[p] < 3)}
+        return c.pop() if len(c) == 1 else p
+    for t in texts:
+        t.text = _CODE.sub(fix, t.text)
 
 def _join_cut(toks: List[str], lex: Lexicon) -> List[str]:
     """Von einer Linie zerschnittene Wörter wieder zusammensetzen („Druck pool“ → „Druckerpool“).
