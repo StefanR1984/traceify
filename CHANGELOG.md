@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.48.0 – 03.12.2026
+### Texterkennung
+- **Schief eingelegte Scans:** Die Schräglage wird jetzt vor der Texterkennung geschätzt. Ab 0,3° liest Tesseract ein gerade gedrehtes Bild, danach werden Texte und Radierflächen zurück auf den Scan gerechnet. Die Texte tragen die Schräglage als Winkel und stehen im Export wieder waagrecht. Bisher lief die Texterkennung auf dem schiefen Bild, und Tesseract las schräge Zeilen schlecht.
+- Die Schräglagen-Schätzung nimmt jetzt die häufigste Richtung nach Linienlänge statt des Medians, auch kürzere Linien, und misst den Winkel an den Kanten nach. Gedrehte Gebäudeflügel (8°) zogen sie vorher weg. Das betrifft auch „Schräglage begradigen“.
+- Gemessen an 18 simulierten Papierscans (1,2° schräg, 150 dpi):
+  - Texte richtig 974 → 1090 (PLAN1_EG 92 → 118, PLAN2_EG 77 → 110).
+  - Wörter falsch 630 → 703.
+  - Trefferquote −0,5 … +1,4.
+- Echter Scan image-17 (0,9° schräg) liest „Balkon“, „Putz“, „Flur“ statt Unsinn.
+- Echte Plots und gerade Scans liegen unter 0,3° und bleiben unverändert.
+
 ## 0.47.4 – 03.12.2026
 ### Geschwindigkeit
 - **Türmaße schneller gelesen:** Der Schablonenabgleich für Türmaße („88⁵“ über „2.12⁵“) arbeitet die Maßzeilen jetzt parallel ab. Das Ergebnis ist gleich; ein A3-Plot (PLAN2_EG) braucht dafür 8 statt 15 Sekunden, insgesamt 79 → 73 s.

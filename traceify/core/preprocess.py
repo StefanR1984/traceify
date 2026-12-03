@@ -173,20 +173,63 @@ def remove_small(bw: np.ndarray, max_area: int) -> np.ndarray:
     return np.where(keep[labels], 255, 0).astype(np.uint8)
 
 
-def estimate_skew(bw: np.ndarray) -> float:
-    """Schätzt die Schräglage in Grad über Hough-Linien (±15°)."""
-    edges = cv2.Canny(bw, 50, 150)
-    lines = cv2.HoughLinesP(edges, 1, np.pi / 720, threshold=100,
-                            minLineLength=max(bw.shape) // 10, maxLineGap=10)
+def estimate_skew(bw: np.ndarray, max_deg: float = 15.0) -> float:
+    """Schätzt die Schräglage in Grad (bis ±max_deg): Hough-Strecken auf dem verkleinerten Bild,
+    häufigste Richtung nach Länge, dann je Strecke Ausgleichsgerade durch die Kantenpunkte im Vollbild."""
+    f = min(1.0, 2500.0 / max(bw.shape))          # Hough auf großen Bildern dauerte 2–5 s
+    small = bw if f == 1.0 else np.where(
+        cv2.resize(bw, None, fx=f, fy=f, interpolation=cv2.INTER_AREA) > 64, 255, 0).astype(np.uint8)
+    # kurze Strecken (1/20 der Bildgröße) zulassen: mit 1/10 blieben auf PLAN3 nur 36 Linien des
+    # gedrehten Flügels übrig
+    lines = cv2.HoughLinesP(cv2.Canny(small, 50, 150), 1, np.pi / 720, threshold=50,
+                            minLineLength=max(small.shape) // 20, maxLineGap=5)
     if lines is None:
         return 0.0
-    angles = []
-    for x1, y1, x2, y2 in lines.reshape(-1, 4):  # OpenCV 5 liefert (N, 4) statt (N, 1, 4)
-        a = np.degrees(np.arctan2(y2 - y1, x2 - x1))
-        a = (a + 45) % 90 - 45  # auf nächste Achse beziehen
-        if abs(a) < 15:
-            angles.append(a)
-    return float(np.median(angles)) if angles else 0.0
+    segs = lines.reshape(-1, 4).astype(float) / f    # OpenCV 5 liefert (N, 4) statt (N, 1, 4)
+    angles = np.degrees(np.arctan2(segs[:, 3] - segs[:, 1], segs[:, 2] - segs[:, 0]))
+    angles = (angles + 45) % 90 - 45                  # auf nächste Achse beziehen
+    lengths = np.hypot(segs[:, 2] - segs[:, 0], segs[:, 3] - segs[:, 1])
+    keep = np.abs(angles) < max_deg
+    segs, angles, lengths = segs[keep], angles[keep], lengths[keep]
+    if not len(angles):
+        return 0.0
+    # häufigste Richtung nach Länge (Bins 0,25°), nicht der Median: ein um 8° gedrehter Gebäudeflügel
+    # mit vielen Linien zog den Median sonst zu sich (PLAN3_EG −7° statt 1,2°)
+    hist, bins = np.histogram(angles, bins=max(1, int(round(8 * max_deg))), range=(-max_deg, max_deg),
+                              weights=lengths)
+    i = int(np.argmax(hist))
+    near = np.abs(angles - (bins[i] + bins[i + 1]) / 2) <= 0.5
+    # Hough-Winkel sind gestuft und zur Achse hin verzerrt (1,2° → 0,9–1,1°): nachmessen
+    edges = cv2.Canny(bw, 50, 150)
+    H, W = edges.shape
+    fine, weight = [], []
+    for (x1, y1, x2, y2), ln in zip(segs[near], lengths[near]):
+        xa, xb = int(max(0, min(x1, x2) - 3)), int(min(W, max(x1, x2) + 4))
+        ya, yb = int(max(0, min(y1, y2) - 3)), int(min(H, max(y1, y2) + 4))
+        ys, xs = np.nonzero(edges[ya:yb, xa:xb])
+        xs, ys = xs + xa, ys + ya
+        flat = abs(x2 - x1) >= abs(y2 - y1)
+        u, v = (xs, ys) if flat else (ys, xs)         # v = s·u + c (waagrecht y über x, senkrecht x über y)
+        ua, va, ub, vb = (x1, y1, x2, y2) if flat else (y1, x1, y2, x2)
+        s_, c_ = (vb - va) / ((ub - ua) or 1.0), 0.0
+        c_ = va - s_ * ua
+        # Band um die Gerade mehrfach neu legen: am schiefen Hough-Strich entlang schnitt es die
+        # Linienenden ab und hielt den Winkel beim Hough-Wert fest
+        ok = True
+        for _ in range(3):
+            on = np.abs(v - (s_ * u + c_)) <= 2.0
+            if on.sum() < 20:
+                ok = False
+                break
+            s_, c_ = np.polyfit(u[on], v[on], 1)
+        if not ok:
+            continue
+        a = np.degrees(np.arctan(s_)) if flat else -np.degrees(np.arctan(s_))
+        fine.append(a)
+        weight.append(ln)
+    if not fine:
+        return float(np.average(angles[near], weights=lengths[near]))
+    return float(np.average(fine, weights=weight))
 
 
 def rotate(img: np.ndarray, angle: float, border=0) -> np.ndarray:

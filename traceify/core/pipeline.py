@@ -9,7 +9,7 @@ import numpy as np
 from . import ocr as ocr_mod
 from .model import LAYER_DASHED, LAYER_HATCH, LAYER_LINES, Drawing, Line, Text
 from .pdf_vector import PdfVectorSettings, has_vectors, import_page, is_stroke_scan
-from .preprocess import PreprocessSettings, to_binary
+from .preprocess import PreprocessSettings, estimate_skew, to_binary
 from .scale_detect import find_scale, format_scale
 from .style import (StyleSettings, classify_thick, classify_thick_mm, cleanup, detect_dashed, paper_checker,
                     detect_hatch, measure_widths, walls_to_outline)
@@ -174,38 +174,56 @@ def convert(gray: np.ndarray, settings: ConvertSettings, dpi_scale: float = 25.4
         if r.mode == REGION_IGNORE:
             bw[r.slices(bw.shape)] = 0
 
-    texts, boxes = [], []
+    texts, boxes, quads = [], [], None
     if settings.ocr.enabled:
         step(25, "Texterkennung (OCR) …")
-        # sauberes Schwarz-auf-Weiß-Bild für Tesseract – ohne die automatische Aufbereitung
-        # (gefüllte Löcher fetter Schrift kosten Lesungen)
-        ocr_src = 255 - _ignore(bw_ocr, regions) if bw_ocr is not bw else 255 - bw
         ppm = 1.0 / dpi_scale
         pp_ocr = settings.preprocess
+        # schräg eingelegter Scan: OCR auf dem gerade gedrehten Graubild, Texte danach zurück ins
+        # Bild (mit Schräglagenkorrektur ist das Bild schon gerade). Das Graubild drehen, nicht das
+        # Schwarzweißbild – dort zerfielen dünne Striche kleiner Schrift (PLAN3_OG2 146 → 119 Texte)
+        skew = 0.0 if pp_ocr.deskew else estimate_skew(bw, ocr_mod.SKEW_MAX_DEG)
+        level, g_ocr, r_ocr = None, gray, regions
+        if abs(skew) >= ocr_mod.SKEW_MIN_DEG:
+            paper = 0 if pp_ocr.invert else 255
+            g_ocr = gray.copy()
+            for r in regions:
+                if r.mode == REGION_IGNORE:
+                    g_ocr[r.slices(g_ocr.shape)] = paper
+            level, size = ocr_mod.level_matrix(gray.shape, skew)
+            g_ocr, r_ocr = ocr_mod.level_image(g_ocr, level, size, paper), []
+            ocr_src = 255 - (to_binary(g_ocr, pp_ocr) if pp_ocr.auto else to_binary(g_ocr, pp_ocr, ppm))
+        else:
+            # sauberes Schwarz-auf-Weiß-Bild für Tesseract – ohne die automatische Aufbereitung
+            # (gefüllte Löcher fetter Schrift kosten Lesungen)
+            ocr_src = 255 - _ignore(bw_ocr, regions) if bw_ocr is not bw else 255 - bw
         if settings.ocr.despeckle < pp_ocr.despeckle and not pp_ocr.deskew:
             # schwächer entflecken: Punkte und Kommas in Zahlen (11,50) bleiben erhalten
             pp_ocr = replace(pp_ocr, despeckle=max(0, settings.ocr.despeckle))
-            ocr_src = 255 - _ignore(to_binary(gray, pp_ocr), regions)
+            ocr_src = 255 - _ignore(to_binary(g_ocr, pp_ocr), r_ocr)
         # grober Scan: Original vergrößern und neu aufbereiten – kleine Schrift wird so
         # deutlich besser gelesen; die Linien bleiben in Originalauflösung. (Mit
         # Schräglagenkorrektur passen die Koordinaten nicht zum Original – dann nicht.)
         zoom = 1 if settings.preprocess.deskew else ocr_mod.ocr_zoom(ppm)
         if zoom > 1:
             import cv2
-            up = cv2.resize(gray, None, fx=zoom, fy=zoom, interpolation=cv2.INTER_LINEAR)
+            up = cv2.resize(g_ocr, None, fx=zoom, fy=zoom, interpolation=cv2.INTER_LINEAR)
             ocr_src = 255 - to_binary(up, replace(pp_ocr, despeckle=pp_ocr.despeckle * zoom * zoom))
-            for r in regions:
+            for r in r_ocr:
                 if r.mode == REGION_IGNORE:
                     sy, sx = r.slices(bw.shape)
                     ocr_src[sy.start * zoom:sy.stop * zoom, sx.start * zoom:sx.stop * zoom] = 255
         detail = None                  # Graustufen für das Nachlesen von Maßzahlen
         if not settings.preprocess.deskew:
-            detail = up if zoom > 1 else gray
+            detail = up if zoom > 1 else g_ocr
             if settings.preprocess.invert:
                 detail = 255 - detail
         texts, boxes = ocr_mod.recognize(ocr_src, settings.ocr, px_per_mm=ppm * zoom, zoom=zoom,
                                          detail=detail)
-        bw_vec = ocr_mod.erase_boxes(bw, boxes, settings.ocr.erase_padding)
+        if level is not None:
+            texts, boxes, quads = ocr_mod.unlevel(texts, boxes, level, skew, gray.shape,
+                                                  settings.ocr.erase_padding)
+        bw_vec = ocr_mod.erase_boxes(bw, boxes, settings.ocr.erase_padding, quads)
     else:
         bw_vec = bw
 
@@ -241,7 +259,7 @@ def convert(gray: np.ndarray, settings: ConvertSettings, dpi_scale: float = 25.4
                 if r.mode == REGION_IGNORE or r in special:
                     m[r.slices(m.shape)] = 0
             if boxes:
-                m = ocr_mod.erase_boxes(m, boxes, settings.ocr.erase_padding)
+                m = ocr_mod.erase_boxes(m, boxes, settings.ocr.erase_padding, quads)
             part = _style_post(vectorize(m, settings.vectorize), m, dpi_scale, settings)
             col = None if g.name.endswith(("SCHWARZ", "GRAU")) else g.rgb
             for e in part:
@@ -266,7 +284,7 @@ def convert(gray: np.ndarray, settings: ConvertSettings, dpi_scale: float = 25.4
                                  small_dashes, small_dots)
             raw = to_binary(gray, replace(settings.preprocess, despeckle=0, auto=False,
                                           fill_holes=0, thicken=0))
-            raw = _ignore(ocr_mod.erase_boxes(raw, boxes, settings.ocr.erase_padding)
+            raw = _ignore(ocr_mod.erase_boxes(raw, boxes, settings.ocr.erase_padding, quads)
                           if boxes else raw, regions)
             for r in special:
                 raw[r.slices(raw.shape)] = 0

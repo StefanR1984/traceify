@@ -788,9 +788,68 @@ def _overlap(a, b) -> float:
     return inter / max(1, min(aw * ah, bw * bh))
 
 
-def erase_boxes(bw: np.ndarray, boxes, pad: int = 2) -> np.ndarray:
+def erase_boxes(bw: np.ndarray, boxes, pad: int = 2, quads=None) -> np.ndarray:
+    """Boxen ausradieren; `quads` (schräge Vierecke aus `unlevel`, Rand schon enthalten) statt der Boxen."""
     out = bw.copy()
+    if quads is not None:
+        import cv2
+        if quads:
+            cv2.fillPoly(out, [np.round(q).astype(np.int32) for q in quads], 0)
+        return out
     H, W = out.shape
     for x, y, w, h in boxes:
         out[max(0, y - pad):min(H, y + h + pad), max(0, x - pad):min(W, x + w + pad)] = 0
     return out
+
+
+# Schräg eingelegte Scans: Tesseract liest schräge Zeilen schlecht – das Bild wird vor der OCR
+# gerade gedreht, Texte und Boxen danach zurück ins Bildsystem gerechnet. Darunter liest Tesseract
+# ohne Drehen gleich gut (Plots haben 0°).
+SKEW_MIN_DEG = 0.3
+# größere Winkel sind meist gedrehte Gebäudeflügel (PLAN3_EG 8°), die Schrift steht dann am Blatt
+SKEW_MAX_DEG = 3.0
+
+
+def level_matrix(shape, angle: float):
+    """Drehung um `angle` Grad wie `preprocess.rotate`, aber auf vergrößerter Leinwand (nichts
+    wird abgeschnitten). Gibt (2×3-Matrix, (Breite, Höhe)) zurück."""
+    import cv2
+    h, w = shape[:2]
+    m = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1.0)
+    c, s = abs(m[0, 0]), abs(m[0, 1])
+    W, H = int(np.ceil(w * c + h * s)), int(np.ceil(w * s + h * c))
+    m[0, 2] += (W - w) / 2
+    m[1, 2] += (H - h) / 2
+    return m, (W, H)
+
+
+def level_image(img: np.ndarray, m, size, border: int = 255) -> np.ndarray:
+    """Graubild mit der Matrix aus `level_matrix` drehen (Rand in Papierfarbe)."""
+    import cv2
+    return cv2.warpAffine(img, m, size, flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT,
+                          borderValue=border)
+
+
+def unlevel(texts: List[Text], boxes, m, angle: float, shape, pad: int = 2):
+    """Texte und Boxen aus dem gedrehten Bild zurück ins Original. Gibt (Texte, Boxen achsparallel
+    umschlossen, schräge Vierecke um `pad` erweitert – zum genauen Ausradieren) zurück."""
+    import cv2
+    inv = cv2.invertAffineTransform(m)
+
+    def pt(x, y):
+        return (inv[0, 0] * x + inv[0, 1] * y + inv[0, 2], inv[1, 0] * x + inv[1, 1] * y + inv[1, 2])
+
+    for t in texts:
+        t.position = pt(*t.position)
+        t.angle = t.angle - angle      # Bild-Schräglage im Uhrzeigersinn, Textwinkel gegen ihn
+    H, W = shape[:2]
+    out, quads = [], []
+    for x, y, w, h in boxes:
+        quads.append(np.array([pt(x - pad, y - pad), pt(x + w + pad, y - pad), pt(x + w + pad, y + h + pad),
+                               pt(x - pad, y + h + pad)]))
+        c = np.array([pt(x, y), pt(x + w, y), pt(x, y + h), pt(x + w, y + h)])
+        x0, y0 = max(0, int(np.floor(c[:, 0].min()))), max(0, int(np.floor(c[:, 1].min())))
+        x1, y1 = min(W, int(np.ceil(c[:, 0].max()))), min(H, int(np.ceil(c[:, 1].max())))
+        if x1 > x0 and y1 > y0:
+            out.append((x0, y0, x1 - x0, y1 - y0))
+    return texts, out, quads

@@ -94,7 +94,7 @@ Umschalten: Ansicht → **Schraffur als Fläche** (Flächen oder Einzellinien, g
 
 ### Texte und Maße (OCR)
 
-- Tesseract (Deutsch und Englisch, weitere Sprachen möglich) liest in **allen vier Richtungen**; **schräge Beschriftungen** werden gefunden, geradegerückt und nachgelesen.
+- Tesseract (Deutsch und Englisch, weitere Sprachen möglich) liest in **allen vier Richtungen**; **schräge Beschriftungen** werden gefunden, geradegerückt und nachgelesen. Liegt der ganze Scan schief (ab 0,3°), liest Tesseract ein gerade gedrehtes Bild; die Texte stehen danach wieder deckungsgleich auf dem Scan und tragen die Schräglage als Winkel.
 - Linien, Wände und Schraffuren werden vor der Erkennung ausgeblendet, Zeichensalat wird gefiltert, grobe Scans (unter ca. 130 dpi) intern vergrößert.
 - **Fette Schablonen- oder Plotterschrift**, die zu Klecksen verläuft, wird zusätzlich ausgedünnt gelesen.
 - **Maßzahlen** werden gezielt nachgelesen (nur Ziffern, Punkt, Komma):

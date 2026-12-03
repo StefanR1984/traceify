@@ -1,5 +1,5 @@
 """Traceify – Raster- und PDF-Zeichnungen in CAD- und CNC-Dateien umwandeln."""
-__version__ = "0.47.4"
+__version__ = "0.48.0"
 
 from .api import (BatchItem, ai_settings, batch_convert, convert_file, load_settings,
                   open_file, save_settings)

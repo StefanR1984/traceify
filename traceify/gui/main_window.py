@@ -2092,7 +2092,7 @@ class MainWindow(QMainWindow):
             "<b>Automatisch aufbereiten</b> (Raster-Vorverarbeitung): blasse Scans verlieren keine "
             "Linienstücke mehr, blasse graue Linien werden ergänzt, grau angelegte Wände mit weißen "
             "Sprenkeln werden geschlossen.<br><br>"
-            "<b>Texte</b> werden in allen vier Richtungen erkannt, auch auf dem Kopf und schräg. "
+            "<b>Texte</b> werden in allen vier Richtungen erkannt, auch auf dem Kopf und schräg; ein schief eingelegter Scan wird dafür gerade gedreht. "
             "Maßzahlen werden nachgelesen (auch in der Lücke einer Maßlinie und zwischen Maßbegrenzungen) "
             "und gegen die Länge ihrer Maßlinie geprüft, auch kleine Maße über zwei engen "
             "Maßbegrenzungen („24“ über „✳✳“) und Türmaße („88⁵“), fehlende Kommas "
