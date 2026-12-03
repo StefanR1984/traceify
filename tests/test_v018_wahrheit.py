@@ -1,9 +1,12 @@
 """Wahrheits-Prüfstand: Original-DXF als Scan simulieren und gegen das Original messen."""
+import math
+
+import cv2
 import ezdxf
 import pytest
 from ezdxf import units
 
-from traceify.core.model import Line, Text
+from traceify.core.model import Arc, Line, Text
 from traceify.core.truth import _self_check, compare, load_cad, render_scan, scan_scale
 
 
@@ -55,3 +58,19 @@ def test_plotmassstab_wird_erkannt(n):
     ink = ((sc.gray < 160) * 255).astype("uint8")
     found, fit = scan_scale(cad, 1000.0, ink, sc.mm_per_px)
     assert found == n and fit > 0.7
+
+
+def test_papierscan_wahrheit_bleibt_auf_der_tinte():
+    # schräg, gestreckt, vergilbt, JPEG: die gedrehte Wahrheit muss weiter auf den Strichen liegen
+    from traceify.core.truth import SCAN_LIKE, _on_ink
+    cad = [Line((0, 0), (8000, 0)), Line((8000, 0), (8000, 5000)), Line((0, 5000), (8000, 5000)),
+           Line((0, 0), (0, 5000)), Arc((4000, 2500), 1000, 0, 90)]
+    sc = render_scan(cad, dpi=150, **SCAN_LIKE)
+    plain = render_scan(cad, dpi=150)
+    assert sc.gray.shape[0] > plain.gray.shape[0]                    # Blatt wächst um die Drehung
+    a = sc.truth[0]
+    assert math.degrees(math.atan2(a.p2[1] - a.p1[1], a.p2[0] - a.p1[0])) == pytest.approx(1.2, abs=0.05)
+    dist = cv2.distanceTransform((sc.gray > 200).astype("uint8"), cv2.DIST_L2, 3)
+    assert _on_ink(sc.truth, dist, 1.0) > 0.97
+    paper = sc.gray[sc.gray > 200]
+    assert paper.mean() < 250                                        # vergilbt

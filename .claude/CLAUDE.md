@@ -293,6 +293,14 @@ Rest Einzelstern ohne Lücke gemischt (Bilder `sonst/ein13_*.png`): Zahl unter l
 **0.47.3 Zeit** (02.12., `messung_0473/`): zweite Lesung kostete 18/12/8 s von 88/42/48 s (PLAN2_EG/PLAN3_EG/PLAN1_UG); Tesseract-Zeit hängt kaum an der Pixelzahl (1×/1,5×/2× = 10/12/15 s, 8 Kerne, 4 Läufe parallel). `ocr._tess_config` → `-c tessedit_do_invert=0`: −20 % je Lauf, gesamt 79/35/45 s; echt +2/−2, Sim +9/−7. **Verworfen (03.12., Notizordner `zeit/`, `maske.py`, `prof.py`):** 2× nur auf maskierter Seite (alles außer den Kandidaten der 1,5×-Lesung weiß) –
 gleiche Übernahmen, aber nicht schneller (22,3 gegen 22,5 s), weil 1,5× und 2× dann nacheinander laufen; `OMP_THREAD_LIMIT=1` eher langsamer. Ein 2×-Lauf
 17 s = `image_to_data` 15,9 s (Tesseract selbst, PNG-Übergabe 0,7 s), `deu` ist schon das schnelle Modell. Zeiten gleicher Läufe schwanken ±20 %.
+**Gesamtprofil + Papierscan (03.12., Notizordner local_379be5d4 `ERGEBNIS_2026-12-03_profil.md`):** PLAN2_EG 79 s = OCR 57 (Tesseract ~12,
+`read_gap_numbers` 25, davon `template_numbers` 14,6 reine OpenCV, `second_read` 16), Vektorisieren ~22; image-11 44 s fast nur Tesseract.
+**0.47.4** `template_numbers` je Maßzeile im Threadpool (Ausgabe gleich): 14,6 → 8,1 s, PLAN2_EG 73 s. `truth.render_scan(skew_deg, stretch, paper,
+fade, jpeg)`, `SCAN_LIKE`, `wahrheit.py --papierscan` (Wahrheit vor dem Zeichnen gedreht/gestreckt, Ortho gegen Blattachse `ortho_share(skew=)`):
+Sim 150 Texte 1364 → 974, Treffer −1…−4 (Dach −12, PLAN3_DG −7). Einzeln (5 Pläne): Schräglage 1,2° kostet die meisten Texte (PLAN1_EG 126 → 94,
+PLAN2_EG 149 → 125, PLAN3_EG 90 → 80) und Treffer PLAN3_OG4 −5; Toner PLAN2_EG −22; Verzug/Papier ~0. Tesseract liest die schräge Schrift
+schlecht, weil die OCR vor dem Geradeziehen (`straighten`, Vektoren) läuft. **Nächster Hebel Scans: OCR auf gedrehtem Bild** (Schräglage früh
+schätzen, Bild für Tesseract drehen, Boxen zurückdrehen).
 **Simuliert, Stand 0.43.0** (21.11., 18 Pläne): 150 dpi Treffer 87,1–100 %, Genauigkeit 96,1–100 %, Lage 95 % ≤ 0,23 mm, Texte 1259 von 7446, Wörter falsch 638, Zeit 873 s.
 **Zweite Stufe 300 dpi** (`--dpi 300 --jobs 2`, ~17 min, PLAN3 ~16000×8500 px): Treffer 87,9–100 %, Genauigkeit 98,4–100 %,
 Lage 95 % ≤ 0,16 mm, Texte 1973 von 7446, Wörter falsch 877, Zeit 1726 s. Schrift bleibt trotz gleicher Auflösung weit unter den

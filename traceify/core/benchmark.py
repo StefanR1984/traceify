@@ -94,8 +94,9 @@ def measure(name: str, ents: list, ink: np.ndarray, mm_per_px: float,
     return m
 
 
-def ortho_share(ents, tol_deg: float = 0.5) -> float:
-    """Anteil der Linienlänge, der exakt (± tol_deg) waagrecht oder senkrecht verläuft."""
+def ortho_share(ents, tol_deg: float = 0.5, skew: float = 0.0) -> float:
+    """Anteil der Linienlänge, der exakt (± tol_deg) waagrecht oder senkrecht verläuft
+    (skew: Schräglage des Blatts in Grad, Bildsystem – gemessen wird zu den gedrehten Achsen)."""
     tot = ok = 0.0
     for e in ents:
         segs = []
@@ -107,7 +108,7 @@ def ortho_share(ents, tol_deg: float = 0.5) -> float:
             L = math.dist(a, b)
             if L < 1e-9:
                 continue
-            ang = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 90.0
+            ang = (math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) - skew) % 90.0
             tot += L
             if min(ang, 90.0 - ang) <= tol_deg:
                 ok += L

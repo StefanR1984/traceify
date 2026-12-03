@@ -9,6 +9,7 @@ Größe angehängt.
 
 Koordinaten in Bildpixeln; bw: 1 = Tinte.
 """
+import os
 import re
 from typing import List, Optional, Tuple
 
@@ -675,11 +676,11 @@ def template_numbers(bw: np.ndarray, ticks, alien: np.ndarray, px_per_mm: float,
         rows = {}                                    # Zeile → Sterne; Nachbarn teilen sich den Abgleich
         for tx, cy in open_:
             rows.setdefault(cy, []).append(tx)
-        found = {}                                   # (tx, cy) → bester Treffer über der Linie
-        for cy, xs in rows.items():
+        def scan_row(cy, xs):
+            found = {}                               # (tx, cy) → bester Treffer über der Linie
             ya, yb = cy - 5 - hs, cy + 1             # Fuß der Ziffern 0–4 px über der Linienmitte
             if ya < hs or yb + 2 * hs >= H:
-                continue
+                return found
             # abzusuchende Abschnitte: je offener Seite vom Stern aus, überlappende zusammen
             runs = []
             for a, b, tx in sorted((min(tx - dr * 2 * hs, tx + dr * ext), max(tx - dr * 2 * hs, tx + dr * ext), tx)
@@ -725,6 +726,13 @@ def template_numbers(bw: np.ndarray, ticks, alien: np.ndarray, px_per_mm: float,
                                 continue                                 # Sterne dazwischen
                             if (tx, cy) not in found or sc[y, x] > found[tx, cy][0]:
                                 found[tx, cy] = (float(sc[y, x]), s, xa + int(x), ya + int(y), offs[-1] + cw, far)
+            return found
+
+        # Zeilen sind unabhängig, matchTemplate gibt die GIL frei: parallel, Reihenfolge bleibt
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as ex:
+            parts = list(ex.map(lambda kv: scan_row(*kv), rows.items()))
+        found = {k: v for part in parts for k, v in part.items()}
         for (tx, cy), best in found.items():
             sc0, s, x0, top, w, far = best
             emit(s, x0, top, w, hs, sc0, (tx, cy, hs))

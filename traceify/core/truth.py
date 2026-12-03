@@ -152,31 +152,88 @@ def _draw_text(img: np.ndarray, t: Text) -> None:
     np.maximum(img[ay0:ay1, ax0:ax1], sub, out=img[ay0:ay1, ax0:ax1])
 
 
+# Papierscan statt sauberem Plot: schräg eingelegt, Vorschub leicht ungleich, vergilbtes, ungleich
+# helles Papier, blasser/fleckiger Toner, JPEG. Werte wie bei Büroscannern (Plan4–7, image-*).
+SCAN_LIKE = dict(skew_deg=1.2, stretch=0.004, paper=18.0, fade=0.35, jpeg=80)
+
+
+def _stretch_y(e, f: float, cy: float):
+    """Kopie mit y-Abstand zu cy um Faktor f gestreckt (Scanner-Vorschub).
+
+    shortcut: Bögen/Kreise bleiben rund, Winkel unverändert – bei f ≈ 1 ± 0,5 % unter 0,1 px."""
+    import copy
+    e = copy.copy(e)
+    Y = lambda p: (p[0], cy + (p[1] - cy) * f)  # noqa: E731
+    if isinstance(e, Line):
+        e.p1, e.p2 = Y(e.p1), Y(e.p2)
+    elif isinstance(e, Polyline):
+        e.points = [Y(p) for p in e.points]
+    elif isinstance(e, (Arc, Circle)):
+        e.center = Y(e.center)
+    elif isinstance(e, Text):
+        e.position = Y(e.position)
+    return e
+
+
+def _paper(shape, amount: float, fade: float, rng) -> Tuple[np.ndarray, np.ndarray]:
+    """Papierhelligkeit (vergilbt, zur Ecke dunkler) und Tonerdeckung (0..1) als langsame Felder."""
+    H, W = shape
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    a = rng.uniform(0, 2 * math.pi)
+    ramp = (np.cos(a) * x / W + np.sin(a) * y / H + 1.0) / 2.0          # 0..1 über das Blatt
+    paper = 255.0 - amount * (0.4 + 0.6 * ramp)
+    small = rng.random((max(2, H // 200), max(2, W // 200))).astype(np.float32)
+    cover = 1.0 - fade * cv2.resize(small, (W, H), interpolation=cv2.INTER_CUBIC).clip(0, 1)
+    return paper, cover
+
+
 def render_scan(cad: list, scale_n: float = 100.0, dpi: float = 150.0, pen_mm: float = 0.25,
                 margin_mm: float = 10.0, noise: float = 8.0, blur: float = 0.6,
-                seed: int = 0, unit_mm: float = 1.0) -> Scan:
+                seed: int = 0, unit_mm: float = 1.0, skew_deg: float = 0.0, stretch: float = 0.0,
+                paper: float = 0.0, fade: float = 0.0, jpeg: int = 0) -> Scan:
     """Simuliert einen Scan des Plans im Maßstab 1:scale_n mit dpi (unit_mm: mm je CAD-Einheit).
 
-    shortcut: einheitliche Strichbreite pen_mm, keine Füllflächen (SOLID-HATCH), keine
-    Schräglage/Verzerrung – erweitern, wenn diese Fälle gemessen werden sollen."""
+    skew_deg/stretch drehen bzw. strecken die Originalgeometrie vor dem Zeichnen – die Wahrheit
+    bleibt dadurch exakt deckungsgleich mit dem Bild. paper (Grauwerte Vergilbung), fade (Anteil
+    fehlender Tonerdeckung) und jpeg (Qualität) machen aus dem Plot einen Papierscan (`SCAN_LIKE`).
+    shortcut: einheitliche Strichbreite pen_mm, keine Füllflächen (SOLID-HATCH)."""
+    from .edit import rotate, translate
     s = dpi / 25.4 / scale_n * unit_mm           # Pixel pro CAD-Einheit
     geo = [e for e in cad if not isinstance(e, Text)]
     x0, y0, x1, y1 = _bbox(geo)
     m = margin_mm * dpi / 25.4
     W, H = int((x1 - x0) * s + 2 * m), int((y1 - y0) * s + 2 * m)
     truth = [transform(e, s, m - s * x0, m + s * y1) for e in cad]
+    if skew_deg or stretch:
+        c = (W / 2.0, H / 2.0)
+        r = math.radians(abs(skew_deg))                       # Blatt wächst um die Drehung
+        W2 = int(W * math.cos(r) + H * math.sin(r)) + 2
+        H2 = int((W * math.sin(r) + H * math.cos(r)) * (1 + abs(stretch))) + 2
+        d = ((W2 - W) / 2.0, (H2 - H) / 2.0)
+        truth = [_stretch_y(rotate(e, c, skew_deg), 1 + stretch, c[1]) for e in truth]
+        truth = [translate(e, *d) for e in truth]
+        W, H = W2, H2
     width = max(1, int(round(pen_mm * dpi / 25.4)))
     ink = render_entities([e for e in truth if not isinstance(e, Text)], (H, W),
                           width_px=width, texts=False)
     for t in truth:
         if isinstance(t, Text):
             _draw_text(ink, t)
-    gray = 255.0 - ink.astype(np.float32) * (225.0 / 255.0)
+    rng = np.random.default_rng(seed)
+    if paper or fade:
+        bg, cover = _paper(ink.shape, paper, fade, rng)
+        gray = bg - ink.astype(np.float32) / 255.0 * cover * (bg - 30.0)
+    else:
+        gray = 255.0 - ink.astype(np.float32) * (225.0 / 255.0)
     if blur > 0:
         gray = cv2.GaussianBlur(gray, (0, 0), blur)
     if noise > 0:
-        gray += np.random.default_rng(seed).normal(0.0, noise, gray.shape).astype(np.float32)
-    return Scan(np.clip(gray, 0, 255).astype(np.uint8), truth, 25.4 / dpi)
+        gray += rng.normal(0.0, noise, gray.shape).astype(np.float32)
+    out = np.clip(gray, 0, 255).astype(np.uint8)
+    if jpeg:
+        out = cv2.imdecode(cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, int(jpeg)])[1],
+                           cv2.IMREAD_GRAYSCALE)
+    return Scan(out, truth, 25.4 / dpi)
 
 
 KIES_MM = 0.5          # Originalkreise bis zu diesem Radius (Papier) gelten als Kies-/Punktmuster
@@ -246,7 +303,7 @@ def _texts_right(truth_texts: list, mine: list) -> int:
 
 
 def compare(truth: list, ents: list, shape, mm_per_px: float, tol_mm: float = 0.3,
-            areas: list = (), fills: list = ()) -> dict:
+            areas: list = (), fills: list = (), skew: float = 0.0) -> dict:
     """Misst Traceify-Objekte (Bildpixel) gegen die Originalgeometrie (Bildpixel).
 
     areas: Kies-Flächen (`dots.GravelRegion`, ihre Kreise schon aus ents entfernt). Die Punkte im
@@ -320,7 +377,7 @@ def compare(truth: list, ents: list, shape, mm_per_px: float, tol_mm: float = 0.
         "wand_mm2": round(float(WF.sum()) * mm_per_px * mm_per_px, 1), "wand_genau": wand_genau,
         "boegen": sum(isinstance(e, Arc) for e in mg),
         "boegen_original": sum(isinstance(e, (Arc, Circle)) for e in tg),
-        "ortho": round(ortho_share(mg), 4), "ortho_original": round(ortho_share(tg), 4),
+        "ortho": round(ortho_share(mg, skew=skew), 4), "ortho_original": round(ortho_share(tg, skew=skew), 4),
         "woerter": len(wt & wm), "woerter_original": len(wt),
         "woerter_falsch": len(wm - wt),
         "texte_richtig": _texts_right(tt, mt), "texte_original": sum(1 for t in tt if words([t])),
@@ -338,20 +395,29 @@ def _with_areas(d) -> Tuple[list, list]:
 
 
 def run(path: str, out_png: str, settings=None, scale_n: float = 100.0, dpi: float = 150.0,
-        pen_mm: float = 0.25, progress=None) -> dict:
-    """DXF → simulierter Scan (PNG mit dpi) → Traceify → Messung gegen das Original."""
+        pen_mm: float = 0.25, progress=None, scan_like: bool = False) -> dict:
+    """DXF → simulierter Scan (PNG mit dpi) → Traceify → Messung gegen das Original.
+
+    scan_like: Papierscan statt Plot (`SCAN_LIKE`; Drehrichtung je Plan aus dem Dateinamen)."""
     import time
+    import zlib
 
     from PIL import Image
 
     from ..api import open_file
     cad, unit = load_cad(path)
-    sc = render_scan(cad, scale_n, dpi, pen_mm, unit_mm=unit)
+    extra = {}
+    if scan_like:
+        extra = dict(SCAN_LIKE)
+        if zlib.crc32(path.encode("utf-8")) & 1:
+            extra["skew_deg"] = -extra["skew_deg"]
+    sc = render_scan(cad, scale_n, dpi, pen_mm, unit_mm=unit, **extra)
     Image.fromarray(sc.gray).save(out_png, dpi=(dpi, dpi))
     t0 = time.time()
     res = open_file(out_png, 0, settings, progress=progress)
     ents, areas = _with_areas(res.drawing)
-    r = compare(sc.truth, ents, sc.gray.shape, sc.mm_per_px, areas=areas)
+    r = compare(sc.truth, ents, sc.gray.shape, sc.mm_per_px, areas=areas,
+                skew=extra.get("skew_deg", 0.0))
     r.update({"datei": path, "bild": [int(sc.gray.shape[1]), int(sc.gray.shape[0])],
               "sekunden": round(time.time() - t0, 1)})
     return r

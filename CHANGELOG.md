@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.47.4 – 03.12.2026
+### Geschwindigkeit
+- **Türmaße schneller gelesen:** Der Schablonenabgleich für Türmaße („88⁵“ über „2.12⁵“) arbeitet die Maßzeilen jetzt parallel ab. Das Ergebnis ist gleich; ein A3-Plot (PLAN2_EG) braucht dafür 8 statt 15 Sekunden, insgesamt 79 → 73 s.
+
+### Prüfstand
+- **Papierscans simulieren:** `tools/wahrheit.py --papierscan` erzeugt aus den Original-DXF statt eines sauberen Plots einen Papierscan – 1,2° schräg eingelegt, 0,4 % Verzug im Vorschub, vergilbtes und ungleich helles Papier, fleckiger Toner, JPEG. Die Originalgeometrie wird mitgedreht und bleibt exakt deckungsgleich, so lassen sich Scan-Fehler gegen die Wahrheit messen. Der Ortho-Anteil zählt dabei gegen die schräge Blattachse.
+- Erste Messung (18 Pläne, 150 dpi): Trefferquote meist 1–4 Punkte niedriger als beim sauberen Plot, Texte richtig 1364 → 974. Einzeln betrachtet kostet die Schräglage die meisten Texte (PLAN1_EG 126 → 94), danach blasser Toner und JPEG.
+
 ## 0.47.3 – 02.12.2026
 ### Geschwindigkeit
 - **Texterkennung schneller:** Tesseract versucht unsichere Zeilen nicht mehr zusätzlich invertiert (weiß auf schwarz) zu lesen – auf Plänen kommt das nicht vor. Ein A3-Plot ist dadurch 7–15 % schneller fertig (gemessen 88 → 79 s, 42 → 35 s, 48 → 45 s).
