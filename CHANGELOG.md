@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.3 – 05.12.2026
+### Texterkennung
+- **Schneller, Ergebnis gleich:** Die vergrößerte Zweitlesung (1,5- und 2-fach) startet direkt nach der ersten Seitenlesung und läuft parallel zur Maßzahl-Lesung statt danach. Schnellste Läufe PLAN2_EG 79 → 72 s, image-11 52 → 42 s; die Texte sind dieselben.
+
 ## 0.48.2 – 05.12.2026
 ### Vektorisieren
 - **Schneller, Ergebnis gleich:** Die Skelettverfolgung läuft auf flachen Listen statt über Einzelzugriffe ins Bild. PLAN2_EG 7,2 → 3,3 s, image-4 3,3 → 2,1 s; die Linien sind Pixel für Pixel dieselben.

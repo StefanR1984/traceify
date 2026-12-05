@@ -56,3 +56,22 @@ def test_fehllesung_weicht_richtige_bleibt():
     for old in ("2.40", "14⁷⁵", "0.27 Druckerpool", "Flur", "seht", "WC", "150", "0203-01-"):
         texts, boxes = [Text(old, (10, 22), 10)], [box]
         assert not SR.add(texts, boxes, Text("1.13⁵", (10, 22), 10), box, lex), old
+
+
+def test_vorab_gestartet_gleiches_ergebnis():
+    """0.48.3: start() liest im Hintergrund, read(pending=…) übernimmt danach wie ohne Vorstart."""
+    import threading
+    src = np.full((200, 300), 255, np.uint8)
+    frei = threading.Event()
+
+    def run(im):
+        frei.wait(5)                     # Lesung läuft, während der Aufrufer weiterarbeitet
+        z = max(im.shape) / 300
+        return [(100 * z, 50 * z, 40 * z, 12 * z, "2.40", 90)]
+    s = OcrSettings(vertical_text=False)
+    pending = SR.start(src, s, run)
+    texts, boxes = [], []                # Texte entstehen erst nach dem Start
+    frei.set()
+    assert SR.read(src, s, texts, boxes, lex=(), pending=pending) == 1
+    assert boxes == [(100, 50, 40, 12)] and texts[0].text == "2.40"
+    assert SR.start(np.zeros((7000, 7000), np.uint8), s, run) is None     # zu groß

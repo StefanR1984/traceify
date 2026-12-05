@@ -83,18 +83,16 @@ def add(texts: List[Text], boxes: list, new: Text, box, lex=()) -> bool:
     return True
 
 
-def read(src: np.ndarray, s, texts: List[Text], boxes: list, run=None, lex=None) -> int:
-    """Schriftbild src (schwarz auf weiß, wie `recognize` es liest) nachlesen; Texte und Boxen in
-    Pixeln von src, Listen werden ergänzt. Gibt die Zahl der Übernahmen zurück."""
+def start(src: np.ndarray, s, run=None):
+    """Die vergrößerten Lesungen im Hintergrund starten – sie hängen nur am Schriftbild, nicht an den
+    bisherigen Texten, und laufen so parallel zur Maßzahl-Lesung. Ergebnis für `read(pending=…)`,
+    None bei zu großem Bild."""
     import cv2
     from concurrent.futures import ThreadPoolExecutor
     from .ocr import _run
-    if src.size > MAX_PIXELS or len(texts) != len(boxes):
-        return 0
+    if src.size > MAX_PIXELS:
+        return None
     run = run or (lambda im: _run(im, s))
-    if lex is None:
-        from .lexicon import Lexicon
-        lex = Lexicon()
     H, W = src.shape
     ks = [0, 1] if s.vertical_text else [0]
 
@@ -105,8 +103,25 @@ def read(src: np.ndarray, s, texts: List[Text], boxes: list, run=None, lex=None)
                 for x, y, w, h, t, sc in run(np.ascontiguousarray(np.rot90(im, -k)))]
 
     jobs = [(k, z) for k in ks for z in SCALES]
-    with ThreadPoolExecutor(max_workers=len(jobs)) as ex:
-        found = dict(zip(jobs, ex.map(one, jobs)))
+    ex = ThreadPoolExecutor(max_workers=len(jobs))
+    futs = {job: ex.submit(one, job) for job in jobs}
+    ex.shutdown(wait=False)
+    return src.shape, ks, futs
+
+
+def read(src: np.ndarray, s, texts: List[Text], boxes: list, run=None, lex=None, pending=None) -> int:
+    """Schriftbild src (schwarz auf weiß, wie `recognize` es liest) nachlesen; Texte und Boxen in
+    Pixeln von src, Listen werden ergänzt. Gibt die Zahl der Übernahmen zurück.
+    pending: Ergebnis von `start` (schon laufende Lesungen desselben Bilds)."""
+    if pending is None:
+        pending = start(src, s, run)
+    if pending is None or len(texts) != len(boxes):
+        return 0
+    (H, W), ks, futs = pending
+    found = {job: f.result() for job, f in futs.items()}
+    if lex is None:
+        from .lexicon import Lexicon
+        lex = Lexicon()
     n = 0
     for k in ks:
         for x, y, w, h, t, _ in agreed(found[k, SCALES[0]], found[k, SCALES[1]]):

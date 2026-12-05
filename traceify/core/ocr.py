@@ -703,6 +703,13 @@ def recognize(gray: np.ndarray, s: OcrSettings, px_per_mm: float = 0.0, zoom: in
                                   else np.ascontiguousarray(np.rot90(detail, -k)))
                 for i, im in enumerate(srcs) for k in ks}
         found = {key: f.result() for key, f in futs.items()}
+    pending = None
+    if s.second_read and zoom == 1 and px_per_mm > 0:
+        from . import second_read
+        page = src
+        if plot:     # ohne Entflecken: feine Striche kleiner Schrift bleiben (Scans: zu viel Rauschen)
+            page = 255 - text_layer((detail < 128).astype(np.uint8) * 255, px_per_mm, s.max_char_mm)
+        pending = second_read.start(page, s)     # läuft parallel zur Maßzahl-Lesung
     cands = []
     for (k, _), items in found.items():
         for x, y, w, h, txt, score in items:
@@ -771,12 +778,8 @@ def recognize(gray: np.ndarray, s: OcrSettings, px_per_mm: float = 0.0, zoom: in
         dimensions.tidy_numbers(texts)
         if detail is not None:
             quarter_superscripts(detail, texts, boxes)
-    if s.second_read and zoom == 1 and px_per_mm > 0:
-        from . import second_read
-        page = src
-        if plot:     # ohne Entflecken: feine Striche kleiner Schrift bleiben (Scans: zu viel Rauschen)
-            page = 255 - text_layer((detail < 128).astype(np.uint8) * 255, px_per_mm, s.max_char_mm)
-        second_read.read(page, s, texts, boxes, lex=lex)
+    if pending is not None:
+        second_read.read(page, s, texts, boxes, lex=lex, pending=pending)
     if s.dictionary:
         from .lexicon import fix_room_codes
         fix_room_codes(texts)
