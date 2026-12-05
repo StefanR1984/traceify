@@ -43,7 +43,7 @@ def flatten_paper(g: np.ndarray, px_per_mm: float) -> np.ndarray:
     h, w = H // s, W // s
     if min(h, w) < 3:
         return g
-    # P90 je Block: dichte Kiesfelder ziehen den Wert nicht ins Dunkle (Mittelwert/Median täten es)
+    # PAPER_Q je Block, danach Median über PAPER_MM: Kiesfelder bleiben (Lift nur bis PAPER_LIFT)
     small = np.percentile(g[:h * s, :w * s].reshape(h, s, w, s), PAPER_Q, axis=(1, 3)).astype(np.uint8)
     k = min(int(round(PAPER_MM * px_per_mm / s)) | 1, (min(h, w) - 1) | 1)
     if k < 3:
