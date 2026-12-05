@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.48.1 – 05.12.2026
+### Texterkennung
+- **Dezimalpunkte in groben Scans:** Fürs Lesen werden Flecken nur noch nach Auflösung entfernt. Die Fläche von 3 px² gilt für 300 dpi und schrumpft mit dpi², bei 150 dpi wird gar nicht mehr entfleckt. Vorher verschwanden die 1–2 px großen Dezimalpunkte („435“ statt „4.35“).
+- Gemessen an 18 simulierten Plänen (150 dpi):
+  - Texte richtig 1364 → 1609, Wörter falsch 641 → 700.
+  - Papierscan: 1090 → 1210 Texte, falsch 703 → 699.
+  - Trefferquote PLAN2_OG1 −0,7, sonst ±0,6.
+- Echte Scans: image-136 (96 dpi) liest „18.73“ statt „1873“, image-27 „10.80“ statt „1080“.
+- Echte Plots (300 dpi) unverändert.
+
 ## 0.48.0 – 03.12.2026
 ### Texterkennung
 - **Schief eingelegte Scans:** Die Schräglage wird jetzt vor der Texterkennung geschätzt. Ab 0,3° liest Tesseract ein gerade gedrehtes Bild, danach werden Texte und Radierflächen zurück auf den Scan gerechnet. Die Texte tragen die Schräglage als Winkel und stehen im Export wieder waagrecht. Bisher lief die Texterkennung auf dem schiefen Bild, und Tesseract las schräge Zeilen schlecht.

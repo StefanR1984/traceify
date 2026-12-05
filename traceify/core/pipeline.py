@@ -197,9 +197,10 @@ def convert(gray: np.ndarray, settings: ConvertSettings, dpi_scale: float = 25.4
             # sauberes Schwarz-auf-Weiß-Bild für Tesseract – ohne die automatische Aufbereitung
             # (gefüllte Löcher fetter Schrift kosten Lesungen)
             ocr_src = 255 - _ignore(bw_ocr, regions) if bw_ocr is not bw else 255 - bw
-        if settings.ocr.despeckle < pp_ocr.despeckle and not pp_ocr.deskew:
+        ocr_desp = ocr_mod.despeckle_area(settings.ocr.despeckle, ppm)
+        if ocr_desp < pp_ocr.despeckle and not pp_ocr.deskew:
             # schwächer entflecken: Punkte und Kommas in Zahlen (11,50) bleiben erhalten
-            pp_ocr = replace(pp_ocr, despeckle=max(0, settings.ocr.despeckle))
+            pp_ocr = replace(pp_ocr, despeckle=max(0, ocr_desp))
             ocr_src = 255 - _ignore(to_binary(g_ocr, pp_ocr), r_ocr)
         # grober Scan: Original vergrößern und neu aufbereiten – kleine Schrift wird so
         # deutlich besser gelesen; die Linien bleiben in Originalauflösung. (Mit

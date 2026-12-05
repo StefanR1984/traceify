@@ -645,6 +645,12 @@ def thin_bold(ink: np.ndarray, px_per_mm: float) -> np.ndarray:
     return np.where(dt > r, 255, 0).astype(np.uint8)
 
 
+def despeckle_area(area: int, px_per_mm: float) -> int:
+    """Fleckfläche fürs OCR-Bild: die Einstellung (px²) gilt für 300 dpi und schrumpft mit dpi² –
+    bei 150 dpi ist ein Dezimalpunkt nur 1–2 px groß, 3 px² löschten ihn („435“ statt „4.35“)."""
+    return int(area * min(1.0, (px_per_mm / (300 / 25.4)) ** 2)) if px_per_mm > 0 else area
+
+
 def ocr_zoom(px_per_mm: float) -> int:
     """Vergrößerung für grobe Scans (unter ~130 dpi), damit Tesseract etwa 300 dpi sieht."""
     return max(2, int(round(11.8 / px_per_mm))) if 0 < px_per_mm < 5 else 1
