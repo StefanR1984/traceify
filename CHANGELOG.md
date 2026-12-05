@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.4 – 05.12.2026
+### Texterkennung
+- **Etwas schneller, Ergebnis gleich:** Unabhängige Leseschritte laufen gleichzeitig statt nacheinander – die Zweitlesung schon neben der ersten Seitenlesung, die vier Durchgänge schräger Texte, die Teilblätter der Maßzahlen und die Türmaße beider Richtungen. PLAN2_EG 61 → 59 s, image-11 37 → 35 s, image-4 29 → 27 s; Texte und Geometrie sind dieselben.
+
 ## 0.48.3 – 05.12.2026
 ### Texterkennung
 - **Schneller, Ergebnis gleich:** Die vergrößerte Zweitlesung (1,5- und 2-fach) startet direkt nach der ersten Seitenlesung und läuft parallel zur Maßzahl-Lesung statt danach. Schnellste Läufe PLAN2_EG 79 → 72 s, image-11 52 → 42 s; die Texte sind dieselben.

@@ -207,10 +207,16 @@ def read_candidates(cands: List[Candidate], ink: np.ndarray, s, run_ocr=None, le
         gray = None
     passes = [(f, False) for f in (False, True)] + \
              ([(f, True) for f in (False, True)] if gray is not None else [])
-    for flip, use_gray in passes:
-        crops = [_straighten_gray(c, gray, flip) if use_gray else _straighten(c, ink, flip)
-                 for c in cands]
-        for k, (txt, conf) in enumerate(run_ocr(crops, s)):
+    def one(p):
+        flip, use_gray = p
+        return run_ocr([_straighten_gray(c, gray, flip) if use_gray else _straighten(c, ink, flip)
+                        for c in cands], s)
+    # Durchgänge sind unabhängige Tesseract-Läufe: parallel, ausgewertet in fester Reihenfolge
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=len(passes)) as ex:
+        results = list(ex.map(one, passes))
+    for (flip, _), res in zip(passes, results):
+        for k, (txt, conf) in enumerate(res):
             txt = (txt or "").strip()
             if not txt or conf < 0:
                 continue
@@ -260,7 +266,11 @@ def _tesseract_lines(crops: List[np.ndarray], s, extra: str = "") -> List[Tuple[
     extra: zusätzliche Tesseract-Optionen (z. B. eine Zeichen-Whitelist)."""
     n = 30000 // (LINE_H + GAP)                 # Tesseract nimmt höchstens 32767 px Höhe
     if len(crops) > n:
-        return [r for i in range(0, len(crops), n) for r in _tesseract_lines(crops[i:i + n], s, extra)]
+        # Blätter einzeln wie bisher, aber gleichzeitig (eigene Tesseract-Prozesse)
+        from concurrent.futures import ThreadPoolExecutor
+        parts = [crops[i:i + n] for i in range(0, len(crops), n)]
+        with ThreadPoolExecutor(max_workers=len(parts)) as ex:
+            return [r for res in ex.map(lambda c: _tesseract_lines(c, s, extra), parts) for r in res]
     from .ocr import _setup, _tess_config, _usable_lang
     pt = _setup()
     width = max(c.shape[1] for c in crops) + 2 * GAP

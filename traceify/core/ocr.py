@@ -694,6 +694,13 @@ def recognize(gray: np.ndarray, s: OcrSettings, px_per_mm: float = 0.0, zoom: in
     ks = [0] + ([1] if s.vertical_text else []) + ([2, 3] if s.upside_down else [])
     if not s.vertical_text and s.upside_down:
         ks = [0, 2]
+    pending = None
+    if s.second_read and zoom == 1 and px_per_mm > 0:
+        from . import second_read
+        page = src
+        if plot:     # ohne Entflecken: feine Striche kleiner Schrift bleiben (Scans: zu viel Rauschen)
+            page = 255 - text_layer((detail < 128).astype(np.uint8) * 255, px_per_mm, s.max_char_mm)
+        pending = second_read.start(page, s)     # läuft parallel zur ersten Lesung und zur Maßzahl-Lesung
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=len(ks)) as ex:
         if detail is not None and detail.shape != src.shape:
@@ -703,13 +710,6 @@ def recognize(gray: np.ndarray, s: OcrSettings, px_per_mm: float = 0.0, zoom: in
                                   else np.ascontiguousarray(np.rot90(detail, -k)))
                 for i, im in enumerate(srcs) for k in ks}
         found = {key: f.result() for key, f in futs.items()}
-    pending = None
-    if s.second_read and zoom == 1 and px_per_mm > 0:
-        from . import second_read
-        page = src
-        if plot:     # ohne Entflecken: feine Striche kleiner Schrift bleiben (Scans: zu viel Rauschen)
-            page = 255 - text_layer((detail < 128).astype(np.uint8) * 255, px_per_mm, s.max_char_mm)
-        pending = second_read.start(page, s)     # läuft parallel zur Maßzahl-Lesung
     cands = []
     for (k, _), items in found.items():
         for x, y, w, h, txt, score in items:

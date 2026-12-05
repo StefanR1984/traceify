@@ -513,14 +513,21 @@ def _door_numbers(bw, px_per_mm, gaps, cand, keep, r, texts, boxes) -> None:
         return
     H = bw.shape[0]
     found = []
-    for k, (ticks, alien) in enumerate(keep):
+
+    def direction(k):
+        ticks, alien = keep[k]
         img = bw if k == 0 else np.ascontiguousarray(np.rot90(bw, -1))
         # Seiten eines Sterns, an denen schon eine gelesene Maßzahl ihr Segment füllt
         done = [(sg[j], sg[0], dr) for (g, kk), c in zip(gaps, cand) for sg in [g[4]]
                 if kk == k and c[0] and sg is not None and g[3] == 0 for j, dr in ((1, 1), (2, -1))]
         weak = _weak_ticks(img, px_per_mm, ticks)       # von Ziffern überdeckte Sterne
-        for t, (x, y, w, h), hs, sc, key in template_numbers(img, ticks, alien, px_per_mm, tpl, heights, r,
-                                                             done, weak):
+        return template_numbers(img, ticks, alien, px_per_mm, tpl, heights, r, done, weak)
+    # beide Richtungen gleichzeitig (OpenCV gibt die GIL frei), Auswertung in fester Reihenfolge
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, len(keep))) as ex:
+        per_k = list(ex.map(direction, range(len(keep))))
+    for k, res in enumerate(per_k):
+        for t, (x, y, w, h), hs, sc, key in res:
             if k == 0:
                 found.append((sc, Text(t, (float(x), float(y + h)), float(hs), 0.0), (x, y, w, h), (k, key)))
             else:                                    # zurückdrehen wie line_gaps
