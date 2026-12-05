@@ -62,7 +62,7 @@ ABBREV = ["Pos", "Nr", "BR", "RH", "OK", "UK", "FFB", "RFB", "NFL", "WFL", "qm",
 
 # OCR-Verwechslungen. FORM: Zeichen, die sich in Schrift kaum unterscheiden (auch bei sicher
 # gelesenem Text plausibel). VOKAL u. Ä.: nur bei unsicher gelesenem Text
-_FORM = ["il1!|jIíì", "vwVW", "eé", "uü", "aä", "oö", "o0O", "sß", "cC", "zZ", "lt"]
+_FORM = ["il1!|jIíì", "vwVW", "eé", "uü", "aä", "oö", "o0O", "sß", "cC", "zZ", "lti"]
 _LOOSE = _FORM + ["tfl", "eco", "aoe", "uvn", "bh", "gq9", "kK", "s5S", "B8", "z2"]
 _THIN = set("il1!|.'’,:;-")             # dünne Zeichen gehen im Scan leicht verloren
 _PAIRS = {("rn", "m"), ("ii", "ü"), ("ii", "u"), ("cl", "d"), ("vv", "w"), ("li", "h"),
@@ -304,6 +304,23 @@ def fix_room_codes(texts) -> None:
         return c.pop() if len(c) == 1 else p
     for t in texts:
         t.text = _CODE.sub(fix, t.text)
+    for t in texts:
+        t.text = room_spacing(t.text)
+
+
+_STAMP = re.compile(r"^(\d{1,2}\.\d\d[a-z]?)(?=[A-ZÄÖÜ]{2})")    # „1.11VSA“
+_TAIL_NO = re.compile(r"(?<= )([A-ZÄÖÜ]{2,})(\d)$")             # „… TRH2“
+
+
+def room_spacing(text: str) -> str:
+    """Raumstempel: Tesseract verliert das Leerzeichen hinter der Raumnummer („1.11VSA“ → „1.11 VSA“)
+    und vor der Ziffer eines Kürzels („1.08 TRH2“ → „1.08 TRH 2“). Nur Leerzeichen, nur in Texten,
+    die mit einer Raumnummer d.dd beginnen – „OG1“ in Planköpfen bleibt."""
+    text = _STAMP.sub(r"\1 ", text)
+    if re.match(r"\d{1,2}\.\d\d[a-z]? ", text):
+        text = _TAIL_NO.sub(r"\1 \2", text)
+    return text
+
 
 def _join_cut(toks: List[str], lex: Lexicon) -> List[str]:
     """Von einer Linie zerschnittene Wörter wieder zusammensetzen („Druck pool“ → „Druckerpool“).

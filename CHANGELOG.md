@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.48.5 – 05.12.2026
+### Texterkennung
+- **Raumstempel:** Das verlorene Leerzeichen hinter der Raumnummer und vor der Kürzel-Ziffer wird ergänzt („1.11VSA“ → „1.11 VSA“, „1.08 TRH2“ → „1.08 TRH 2“). Nur in Texten, die mit einer Raumnummer beginnen – „OG1“ im Plankopf bleibt.
+- **Wörterbuch:** i und t gelten als Formverwechslung („Lehrmitielraum“ → „Lehrmittelraum“, „Letterraum“ → „Leiterraum“).
+- Gemessen an 17 echten Plots: Texte richtig 2193 → 2196, Wörter falsch 240 → 237; Simulation und Scans unverändert.
+
 ## 0.48.4 – 05.12.2026
 ### Texterkennung
 - **Etwas schneller, Ergebnis gleich:** Unabhängige Leseschritte laufen gleichzeitig statt nacheinander – die Zweitlesung schon neben der ersten Seitenlesung, die vier Durchgänge schräger Texte, die Teilblätter der Maßzahlen und die Türmaße beider Richtungen. PLAN2_EG 61 → 59 s, image-11 37 → 35 s, image-4 29 → 27 s; Texte und Geometrie sind dieselben.

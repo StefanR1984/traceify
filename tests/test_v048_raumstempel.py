@@ -31,3 +31,17 @@ def test_abkuerzung_und_raumnamen():
     assert correct("Waschr.", lex, sure=True)[0] == "Waschr."
     assert correct("Lehrmitielraum", lex)[0] == "Lehrmittelraum"
     assert correct("0201-03-04026 Großraumburo", lex, sure=True)[0] == "0201-03-04026 Großraumbüro"
+
+
+def test_raumstempel_leerzeichen_und_i_t():
+    """0.48.5: „1.11VSA“ → „1.11 VSA“, „1.08 TRH2“ → „1.08 TRH 2“; „OG1“ im Plankopf bleibt. i/t ist eine
+    Formverwechslung („Lehrmitielraum“, „Letterraum“)."""
+    from traceify.core.lexicon import Lexicon, correct, room_spacing
+    assert room_spacing("1.11VSA") == "1.11 VSA" and room_spacing("1.08 TRH2") == "1.08 TRH 2"
+    assert room_spacing("0.21aWC") == "0.21a WC"
+    for t in ("OG1", "Grundriss OG1", "0.21a Flur", "2.38", "1.11 VSA", "2.24 IT"):
+        assert room_spacing(t) == t
+    lx = Lexicon()
+    assert correct("Lehrmitielraum", lx, sure=True)[0] == "Lehrmittelraum"
+    assert correct("Letterraum", lx, sure=True)[0] == "Leiterraum"
+    assert correct("Mitte", lx, sure=True)[0] == "Mitte"
