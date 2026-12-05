@@ -173,52 +173,58 @@ def trace_skeleton(bw: np.ndarray, prune: bool = True, with_links: bool = False)
 
     centroid_set = set(centroids.values())
     normal = (skel > 0) & ~junction
-    visited = np.zeros_like(normal)
     paths: List[Tuple[List[Tuple[float, float]], bool]] = []
+    # Pixelweise Verfolgung auf flachen Python-Listen statt numpy-Einzelzugriffen (je Zugriff ~10× schneller,
+    # PLAN2_EG 10 s → wenige s). Das Bild ist um 1 px gepolstert: Nachbar-Versätze laufen nie über den Rand.
+    W2 = skel.shape[1]
+    nf = normal.ravel().tolist()
+    jf = jlab.ravel().tolist()
+    visited = bytearray(skel.size)
+    nb8 = [dy * W2 + dx for dy, dx in _NB8]
+    order = [dy * W2 + dx for dy, dx in _NB_ORDER]
 
-    def adj_junction(y, x, exclude=0):
-        for dy, dx in _NB8:
-            lab = jlab[y + dy, x + dx]
+    def adj_junction(i, exclude=0):
+        for o in nb8:
+            lab = jf[i + o]
             if lab and lab != exclude:
                 return lab
         return 0
 
-    def walk(y, x, start_lab):
+    def walk(i, start_lab):
         pts = []
         if start_lab:
             pts.append(centroids[start_lab])
-        cy, cx = y, x
         while True:
-            visited[cy, cx] = True
+            visited[i] = 1
+            cy, cx = divmod(i, W2)
             pts.append((cx - 1.0, cy - 1.0))
-            nxt = None
-            for dy, dx in _NB_ORDER:
-                ny, nx = cy + dy, cx + dx
-                if normal[ny, nx] and not visited[ny, nx]:
-                    nxt = (ny, nx)
+            for o in order:
+                j = i + o
+                if nf[j] and not visited[j]:
                     break
-            if nxt is None:
-                end_lab = adj_junction(cy, cx, exclude=start_lab if len(pts) <= 2 else 0)
+            else:
+                end_lab = adj_junction(i, exclude=start_lab if len(pts) <= 2 else 0)
                 if not end_lab and start_lab and len(pts) > 2:
-                    end_lab = adj_junction(cy, cx)
+                    end_lab = adj_junction(i)
                 if end_lab:
                     pts.append(centroids[end_lab])
                 return pts
-            cy, cx = nxt
+            i = j
 
-    ys, xs = np.nonzero(normal)
+    idx = np.flatnonzero(normal)
+    flat = idx.tolist()
     # 1) Start an Endpunkten und an Knoten-Nachbarn
     starts = []
-    for y, x in zip(ys, xs):
-        if nb[y, x] == 1:
-            starts.append((y, x, 0))
+    for i, n in zip(flat, nb.ravel()[idx].tolist()):
+        if n == 1:
+            starts.append((i, 0))
         else:
-            lab = adj_junction(y, x)
+            lab = adj_junction(i)
             if lab:
-                starts.append((y, x, lab))
-    for y, x, lab in starts:
-        if not visited[y, x]:
-            pts = walk(y, x, lab)
+                starts.append((i, lab))
+    for i, lab in starts:
+        if not visited[i]:
+            pts = walk(i, lab)
             if dist is not None and len(pts) >= 3:
                 # Freie Enden um die halbe Strichstärke verlängern: das Skelett endet sonst
                 # eine halbe Breite vor der Stirnseite dicker Striche (z. B. Wandenden)
@@ -230,9 +236,9 @@ def trace_skeleton(bw: np.ndarray, prune: bool = True, with_links: bool = False)
             paths.append((pts, False, linked) if with_links else (pts, False))
 
     # 2) übrig gebliebene Ringe (geschlossene Kurven ohne Knoten)
-    for y, x in zip(ys, xs):
-        if not visited[y, x]:
-            pts = walk(y, x, 0)
+    for i in flat:
+        if not visited[i]:
+            pts = walk(i, 0)
             paths.append((pts, True, False) if with_links else (pts, True))
 
     return paths

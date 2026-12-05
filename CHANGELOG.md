@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.2 – 05.12.2026
+### Vektorisieren
+- **Schneller, Ergebnis gleich:** Die Skelettverfolgung läuft auf flachen Listen statt über Einzelzugriffe ins Bild. PLAN2_EG 7,2 → 3,3 s, image-4 3,3 → 2,1 s; die Linien sind Pixel für Pixel dieselben.
+
 ## 0.48.1 – 05.12.2026
 ### Texterkennung
 - **Dezimalpunkte in groben Scans:** Fürs Lesen werden Flecken nur noch nach Auflösung entfernt. Die Fläche von 3 px² gilt für 300 dpi und schrumpft mit dpi², bei 150 dpi wird gar nicht mehr entfleckt. Vorher verschwanden die 1–2 px großen Dezimalpunkte („435“ statt „4.35“).
