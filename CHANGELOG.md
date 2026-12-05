@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.48.6 – 05.12.2026
+### Prüfstand
+- **Papierscan-Störungen einzeln:** `tools/wahrheit.py --stoerung fade,jpeg` simuliert nur die genannten Störungen (skew_deg, stretch, paper, fade, jpeg). Gemessen an 18 Plänen, Texte richtig (sauber 1609): Schräglage 1,2° −173, Toner −126, JPEG −89, Papier −70, Verzug +2, alle zusammen −433. Treffer verlieren je Störung höchstens 1–4 Punkte; die großen Einbrüche (PLAN2_Dach −12, PLAN3_DG −16) gibt es nur mit allen Störungen zusammen.
+- **Drehrichtung reproduzierbar:** Die Richtung der simulierten Schräglage hängt nur noch am Dateinamen, nicht am Pfadtext – vorher drehte derselbe Plan je nach Aufruf (relativ/absolut, / oder \) unterschiedlich. Papierscan-Summe unverändert 1210 Texte, 700 falsch.
+- Die App selbst ist unverändert.
+
 ## 0.48.5 – 05.12.2026
 ### Texterkennung
 - **Raumstempel:** Das verlorene Leerzeichen hinter der Raumnummer und vor der Kürzel-Ziffer wird ergänzt („1.11VSA“ → „1.11 VSA“, „1.08 TRH2“ → „1.08 TRH 2“). Nur in Texten, die mit einer Raumnummer beginnen – „OG1“ im Plankopf bleibt.

@@ -80,8 +80,9 @@ def _one(job):
             ki = (make_client({"ki_server": kind, "openai_url": a.ki, "ollama_url": a.ki}), a.ki_modell)
         return run_real(f, scan, a.massstab or 0, s, ki=ki)
     base = os.path.splitext(os.path.basename(f))[0]
+    keys = a.stoerung.split(",") if a.stoerung else None
     return run(f, os.path.join(out_dir, base + ".png"), s, a.massstab or 100.0, a.dpi, a.stift,
-               scan_like=a.papierscan)
+               scan_like=a.papierscan or bool(keys), keys=keys)
 
 
 def main(argv=None) -> int:
@@ -93,6 +94,8 @@ def main(argv=None) -> int:
     p.add_argument("--stift", type=float, default=0.25, help="Strichbreite auf dem Papier in mm")
     p.add_argument("--papierscan", action="store_true",
                    help="Papierscan statt Plot simulieren: schräg, verzogen, vergilbt, JPEG")
+    p.add_argument("--stoerung", help="nur diese Papierscan-Störungen, mit Komma: "
+                                      "skew_deg, stretch, paper, fade, jpeg (z. B. fade,jpeg)")
     p.add_argument("--bilder", help="Ordner für die erzeugten Scanbilder (sonst temporär)")
     p.add_argument("--scans", help="Ordner mit echten Scans/Plots der Pläne (statt Simulation)")
     p.add_argument("--jobs", type=int, default=1, help="Pläne parallel messen")
@@ -122,7 +125,7 @@ def main(argv=None) -> int:
     mst = f"Maßstab 1:{a.massstab:g}" if a.massstab else "Maßstab je Plan erkannt"
     kopf = (f"Echte Scans aus {a.scans}, {mst}" if a.scans else
             f"Maßstab 1:{a.massstab or 100:g}, {a.dpi:g} dpi, Strich {a.stift:g} mm"
-            + (", Papierscan" if a.papierscan else ""))
+            + (f", Störung {a.stoerung}" if a.stoerung else ", Papierscan" if a.papierscan else ""))
     text = kopf + "\n\n" + "\n".join(rows)
     print(text)
     if a.bericht:

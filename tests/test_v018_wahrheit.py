@@ -74,3 +74,16 @@ def test_papierscan_wahrheit_bleibt_auf_der_tinte():
     assert _on_ink(sc.truth, dist, 1.0) > 0.97
     paper = sc.gray[sc.gray > 200]
     assert paper.mean() < 250                                        # vergilbt
+
+
+def test_papierscan_stoerungen_einzeln_und_richtung_nur_vom_dateinamen():
+    # Drehrichtung darf nicht davon abhängen, wie der Pfad geschrieben ist (relativ/absolut, / oder \)
+    from traceify.core.truth import SCAN_LIKE, scan_like_for
+    names = ["PLAN1_EG.dxf", "PLAN1_UG.dxf", "PLAN2_EG.dxf", "PLAN3_OG2.dxf"]
+    for n in names:
+        a = scan_like_for("Testdaten/dxf neu/" + n)
+        assert a == scan_like_for(r"D:\Daten\dxf neu" + "\\" + n) == scan_like_for(n)
+        assert set(a) == set(SCAN_LIKE) and abs(a["skew_deg"]) == SCAN_LIKE["skew_deg"]
+    assert {scan_like_for(n)["skew_deg"] > 0 for n in names} == {True, False}   # beide Richtungen kommen vor
+    assert scan_like_for("x/PLAN1.dxf", ["fade", "jpeg"]) == {"fade": SCAN_LIKE["fade"], "jpeg": SCAN_LIKE["jpeg"]}
+    assert scan_like_for("x/PLAN1.dxf", []) == {}

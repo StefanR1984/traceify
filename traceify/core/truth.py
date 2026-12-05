@@ -394,23 +394,30 @@ def _with_areas(d) -> Tuple[list, list]:
     return [e for e in ents if id(e) not in skip], areas
 
 
+def scan_like_for(path: str, keys=None) -> dict:
+    """Papierscan-Störungen für einen Plan: `SCAN_LIKE`, auf `keys` beschränkt (None = alle).
+
+    Die Drehrichtung hängt nur am Dateinamen – früher am ganzen Pfadtext, dann drehte derselbe Plan
+    je nach Aufruf (relativ/absolut, Schrägstrich oder Backslash) mal links, mal rechts."""
+    import zlib
+    extra = {k: v for k, v in SCAN_LIKE.items() if keys is None or k in keys}
+    if "skew_deg" in extra and zlib.crc32(re.split(r"[\\/]", path)[-1].encode("utf-8")) & 1:
+        extra["skew_deg"] = -extra["skew_deg"]
+    return extra
+
+
 def run(path: str, out_png: str, settings=None, scale_n: float = 100.0, dpi: float = 150.0,
-        pen_mm: float = 0.25, progress=None, scan_like: bool = False) -> dict:
+        pen_mm: float = 0.25, progress=None, scan_like: bool = False, keys=None) -> dict:
     """DXF → simulierter Scan (PNG mit dpi) → Traceify → Messung gegen das Original.
 
-    scan_like: Papierscan statt Plot (`SCAN_LIKE`; Drehrichtung je Plan aus dem Dateinamen)."""
+    scan_like: Papierscan statt Plot (`scan_like_for`; keys: nur diese Störungen aus `SCAN_LIKE`)."""
     import time
-    import zlib
 
     from PIL import Image
 
     from ..api import open_file
     cad, unit = load_cad(path)
-    extra = {}
-    if scan_like:
-        extra = dict(SCAN_LIKE)
-        if zlib.crc32(path.encode("utf-8")) & 1:
-            extra["skew_deg"] = -extra["skew_deg"]
+    extra = scan_like_for(path, keys) if scan_like else {}
     sc = render_scan(cad, scale_n, dpi, pen_mm, unit_mm=unit, **extra)
     Image.fromarray(sc.gray).save(out_png, dpi=(dpi, dpi))
     t0 = time.time()
