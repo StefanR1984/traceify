@@ -324,6 +324,16 @@ steigt 180 → 194). Feste 128-Schwellen in `ocr.py` wirken nur auf Binärbilder
 6 Plänen Toner 896 → 927 (falsch +1), sauber 1012 → 978. Grund: Im Sim erreichen 1-px-Striche nie volles Schwarz, die Blocktinte streut durch den
 Inhalt so stark wie durch den Toner (auch mit 12/20/30-mm-Blöcken) – nicht trennbar. Gleiche Lage wie Schräglage: 7-px-Schrift bei 150 dpi kippt bei
 jeder kleinen Bildänderung, verloren und gewonnen halten sich fast die Waage.
+**0.48.7 Kies auf dunklerem Papier** (05.12., `papierscan_0486/`): PLAN2_Dach −12 Treffer nur im kombinierten Papierscan kam von `dots.find_dots` –
+Papierton (paper 18) + Rauschen schoben Rauschkörner unter die Schwelle, kein Punkt stand mehr frei (Dach 802 statt ~3800 Kreise). `dots.flatten_paper`:
+Block-P50 je ~1 mm, Median über 10 mm, nur Aufhellung bis `PAPER_LIFT` 40 (dunkle Flächen bleiben). **Verworfen:** Maximum-Filter (Rauschen → 255),
+INTER_AREA-Median mit Otsu-Tor (echt PLAN2_Dach 5092 → 4225 Kreise), Block-P90 (Plots gleich, Sim-Gewinn klein). Echt Plots gleich, Scans nur Plan5_EG
+117 → 0 Schein-Kreise (Objekte 2823 → 2697); Sim Texte gleich, Dach 89,25 → 90,03; Papierscan Dach 77,40 → 86,78 (Kies-Flächen 20 → 36), OG3 89,23 → 90,18,
+Texte 1210 / falsch 700 → 699. Offen: PLAN3_DG (Vorzeichen der Schräglage allein 76 ↔ 85 %, drei Parallelen 1,7 mm), PLAN1_Dach −1,8 an Randlinien.
+**Papierscan bei 300 dpi** (`clean300.json`, `papier300.json`, `q_p300_*.json`, 18 Pläne): Texte sauber 2007 / falsch 864, Papierscan 2025 / 982 –
+die Text-Lücke von 150 dpi (−399) verschwindet, nur falsch +118. Treffer je Plan −1,5…+0,9 (PLAN2_Dach −2,7, PLAN3_DG −1,5, PLAN1_OG1 −1,5), Genauigkeit
+≥ 99,5 %. Die Papierscan-Verluste sind also ein 150-dpi-Problem (7-px-Schrift, 1-px-Striche kippen beim Drehen/Toner) – bei 300 dpi bleibt nur Rauschen.
+PLAN1_EG/UG lesen auch sauber bei 300 dpi schlechter als bei 150 (108 gegen 126, 52 gegen 56 – simulierte Schrift, siehe „Zweite Stufe 300 dpi“).
 **Simuliert, Stand 0.43.0** (21.11., 18 Pläne): 150 dpi Treffer 87,1–100 %, Genauigkeit 96,1–100 %, Lage 95 % ≤ 0,23 mm, Texte 1259 von 7446, Wörter falsch 638, Zeit 873 s.
 **Zweite Stufe 300 dpi** (`--dpi 300 --jobs 2`, ~17 min, PLAN3 ~16000×8500 px): Treffer 87,9–100 %, Genauigkeit 98,4–100 %,
 Lage 95 % ≤ 0,16 mm, Texte 1973 von 7446, Wörter falsch 877, Zeit 1726 s. Schrift bleibt trotz gleicher Auflösung weit unter den
