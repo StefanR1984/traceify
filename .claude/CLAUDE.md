@@ -317,6 +317,13 @@ von 180 an 4 Plänen), dazu viel Wechsel in beide Richtungen (288 verloren, 201 
 falsch 382): Graubild linear 526, linear + Otsu-Schwelle des Originals 619, kubisch 622, kubisch + Otsu 709, Lanczos + Otsu 723, 2× linear 804,
 2× nearest mit OCR-Zoom 2 894, aber falsch 507 und Zeit ×1,4 – Interpolation hellt die dünnen Striche auf, Nearest bleibt. Nächster Hebel Papierscan:
 Toner (fade, PLAN2_EG −51; lokal normalisieren und Otsu+20 schon in 0.48.1 verworfen).
+**Verworfen (05.12.): Tonerdeckung ausgleichen** (`papierscan_0486/inknorm.py`, `i_fade.json`, `i_clean.json`): Verluste hängen klar an blassen
+Stellen (PLAN2_EG Deckung 0,65–0,75: 47 % der Texte verloren, 0,85–0,95: 17 %); das Binärbild hat dort −7 % Tinte, an vollen Stellen +9 % (Otsu
+steigt 180 → 194). Feste 128-Schwellen in `ocr.py` wirken nur auf Binärbilder – nicht die Ursache. Versuch: je 8-mm-Block Papier (P90) und Tinte
+(P5 der dunklen Pixel), aufs dunkelste übliche Tinten-Niveau strecken, nur fürs OCR-Graubild. Binärbild danach je Deckung 0,99–1,02, aber Texte an
+6 Plänen Toner 896 → 927 (falsch +1), sauber 1012 → 978. Grund: Im Sim erreichen 1-px-Striche nie volles Schwarz, die Blocktinte streut durch den
+Inhalt so stark wie durch den Toner (auch mit 12/20/30-mm-Blöcken) – nicht trennbar. Gleiche Lage wie Schräglage: 7-px-Schrift bei 150 dpi kippt bei
+jeder kleinen Bildänderung, verloren und gewonnen halten sich fast die Waage.
 **Simuliert, Stand 0.43.0** (21.11., 18 Pläne): 150 dpi Treffer 87,1–100 %, Genauigkeit 96,1–100 %, Lage 95 % ≤ 0,23 mm, Texte 1259 von 7446, Wörter falsch 638, Zeit 873 s.
 **Zweite Stufe 300 dpi** (`--dpi 300 --jobs 2`, ~17 min, PLAN3 ~16000×8500 px): Treffer 87,9–100 %, Genauigkeit 98,4–100 %,
 Lage 95 % ≤ 0,16 mm, Texte 1973 von 7446, Wörter falsch 877, Zeit 1726 s. Schrift bleibt trotz gleicher Auflösung weit unter den
