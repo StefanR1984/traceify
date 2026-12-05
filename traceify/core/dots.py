@@ -27,6 +27,34 @@ FREE_MM = 0.25        # so weit um den Klecks keine andere Tinte (Schrift, Linie
 MAX_REGULAR = 0.35    # Anteil Punkte mit Nachbarn genau gegenüber in gleichem Abstand: gepunktete Linien
 
 
+PAPER_MM = 10.0       # Fenster für die Papierhelligkeit (Median über die Blockwerte)
+PAPER_Q = 50          # Perzentil je Block
+PAPER_LIFT = 40       # Papier höchstens so viel dunkler als die hellste Stelle (sonst Fläche, bleibt)
+
+
+def flatten_paper(g: np.ndarray, px_per_mm: float) -> np.ndarray:
+    """Ungleich helles Papier (vergilbt, zur Ecke dunkler) auf die hellste Papierstelle anheben.
+
+    Die Kleckssuche legt ihre Schwelle nahe ans Papier (hellgraue Ringe) – auf dunklerem Papier
+    fielen sonst Rauschkörner darunter, und kein Punkt stand mehr frei. Nur wo der Median
+    höchstens `PAPER_LIFT` unter der hellsten Stelle liegt: dunklere Flächen bleiben, wie sie sind."""
+    H, W = g.shape
+    s = max(1, int(round(px_per_mm)))                    # Blöcke von etwa 1 mm
+    h, w = H // s, W // s
+    if min(h, w) < 3:
+        return g
+    # P90 je Block: dichte Kiesfelder ziehen den Wert nicht ins Dunkle (Mittelwert/Median täten es)
+    small = np.percentile(g[:h * s, :w * s].reshape(h, s, w, s), PAPER_Q, axis=(1, 3)).astype(np.uint8)
+    k = min(int(round(PAPER_MM * px_per_mm / s)) | 1, (min(h, w) - 1) | 1)
+    if k < 3:
+        return g
+    bg = cv2.medianBlur(small, k).astype(np.int16)
+    up = int(bg.max()) - bg
+    lift = np.where(up <= PAPER_LIFT, up, 0).astype(np.float32)
+    lift = cv2.resize(lift, (W, H), interpolation=cv2.INTER_LINEAR)
+    return np.clip(g + lift, 0, 255).astype(np.uint8)
+
+
 def find_dots(gray: np.ndarray, px_per_mm: float, boxes: Sequence[Tuple[int, int, int, int]] = (),
               invert: bool = False) -> Tuple[List[Circle], np.ndarray]:
     """Punktfelder im Graubild. Gibt (Kreise auf Layer KIES, Maske der Kleckse) zurück."""
@@ -34,7 +62,7 @@ def find_dots(gray: np.ndarray, px_per_mm: float, boxes: Sequence[Tuple[int, int
     from scipy.sparse.csgraph import connected_components
     from scipy.spatial import cKDTree
 
-    g = 255 - gray if invert else gray
+    g = flatten_paper(255 - gray if invert else gray, px_per_mm)
     otsu, _ = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     paper, dark = float(np.percentile(g, 95)), float(g.min())
     # auch hellgraue Ringe (Allplan-Plot: Otsu 144, Ringe ~150–200); Otsu kann bei wenig Grau

@@ -94,3 +94,25 @@ def test_gui_kies_schalter_klicken(tmp_path):
         n = sum(1 for e in w.drawing.entities if getattr(e, "layer", "") == LAYER_GRAVEL)
         assert (n > 600) == an
     w.close()
+
+
+def test_kies_auf_vergilbtem_papier_mit_rauschen():
+    # Papierscan: zur Ecke dunkleres Papier (255 → 228) mit Rauschen – die Klecksschwelle liegt nahe am
+    # Papier, ohne Ausgleich fielen in der dunklen Ecke Rauschkörner darunter und kein Punkt stand frei
+    from traceify.core import dots
+    rng = np.random.default_rng(3)
+    H, W = 600, 900
+    img = np.tile(np.linspace(255, 228, W, dtype=np.float32), (H, 1))
+    gx, gy = np.meshgrid(np.arange(560, 880, 14), np.arange(20, 580, 14))   # Feld in der dunklen Hälfte
+    for px, py in np.column_stack([gx.ravel(), gy.ravel()]) + rng.uniform(-3, 3, (gx.size, 2)):
+        cv2.circle(img, (int(px), int(py)), 2, 150, -1)   # blasser Toner
+    img = np.clip(img + rng.normal(0, 8, img.shape), 0, 255).astype(np.uint8)
+    flat = dots.flatten_paper(img, 10.0)
+    assert np.median(flat[:, 500:520]) > np.median(img[:, 500:520]) + 5       # dunkles Papier angehoben
+    assert abs(int(np.median(flat[:, :20])) - int(np.median(img[:, :20]))) <= 2   # helles bleibt
+    circ, _ = dots.find_dots(img, 10.0)
+    assert len(circ) > 0.8 * gx.size and all(c.center[0] > 540 for c in circ)   # ohne Ausgleich: 0
+    # große schwarze Fläche wird nicht aufgehellt
+    blk = np.full((300, 300), 255, np.uint8)
+    blk[50:250, 50:250] = 0
+    assert dots.flatten_paper(blk, 10.0)[150, 150] == 0

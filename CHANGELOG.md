@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.48.7 – 05.12.2026
+### Kies und Punktfelder
+- **Ungleich helles Papier:** Vor der Suche nach Kies-Punkten wird dunkleres Papier (vergilbt, zur Ecke dunkler) auf die hellste Papierstelle angehoben – geschätzt als Median je Block über 10 mm, höchstens 40 Grauwerte. Die Punktschwelle liegt nahe am Papier; auf dunklerem Papier fielen sonst Rauschkörner darunter, und kein Punkt stand mehr frei.
+- Gemessen an simulierten Papierscans: PLAN2_Dach Treffer 77,4 → 86,8 %, PLAN2_OG3 89,2 → 90,2 %; saubere Simulation PLAN2_Dach +0,8, PLAN2_OG3 +0,1. Echte Plots und Scans unverändert, nur Plan5_EG verliert 117 falsche Kies-Kreise (Reste blasser Graulinien). Texte überall gleich.
+
 ## 0.48.6 – 05.12.2026
 ### Prüfstand
 - **Papierscan-Störungen einzeln:** `tools/wahrheit.py --stoerung fade,jpeg` simuliert nur die genannten Störungen (skew_deg, stretch, paper, fade, jpeg). Gemessen an 18 Plänen, Texte richtig (sauber 1609): Schräglage 1,2° −173, Toner −126, JPEG −89, Papier −70, Verzug +2, alle zusammen −433. Treffer verlieren je Störung höchstens 1–4 Punkte; die großen Einbrüche (PLAN2_Dach −12, PLAN3_DG −16) gibt es nur mit allen Störungen zusammen.
