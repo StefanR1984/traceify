@@ -334,6 +334,14 @@ Texte 1210 / falsch 700 → 699. Offen: PLAN3_DG (Vorzeichen der Schräglage all
 die Text-Lücke von 150 dpi (−399) verschwindet, nur falsch +118. Treffer je Plan −1,5…+0,9 (PLAN2_Dach −2,7, PLAN3_DG −1,5, PLAN1_OG1 −1,5), Genauigkeit
 ≥ 99,5 %. Die Papierscan-Verluste sind also ein 150-dpi-Problem (7-px-Schrift, 1-px-Striche kippen beim Drehen/Toner) – bei 300 dpi bleibt nur Rauschen.
 PLAN1_EG/UG lesen auch sauber bei 300 dpi schlechter als bei 150 (108 gegen 126, 52 gegen 56 – simulierte Schrift, siehe „Zweite Stufe 300 dpi“).
+**0.48.8 Kies-Rand** (06.12., Messung `ke/` im Scratchpad gegen Stand 0.48.5): Plan7_EG-Estrich nur in der Mitte erkannt – von 30 Punkten im Fenster 13 nicht
+„frei“ (Umrisslinie ≤ 0,25 mm), den übrigen fehlten dann Nachbarn. `dots._grow`: erkannte Felder wachsen um Kleckse (rund, Fläche 5–95 % der erkannten ÷/× 1,5,
+nicht in Textboxen) bis `GROW_STEP` 3 × Median-Nachbarabstand (≤ 3 mm), wenn ≥ 1 erkannter und ≥ 3 Nachbarn mit flächiger Streuung (kleinere Achse ≥ 0,25 mm –
+Punktlinie wächst nicht mit), 6 Runden. Erst „≥ 2 erkannte Nachbarn“ (2× Abstand): Plan7 nur +37. Echt PLAN2_Dach 94,13 → 97,88 (Kreise 5092 → 6358, Original ~6400,
+Flächen 35 → 12, kies_genau 99,98 → 99,82), OG3 +0,8, Rest/Texte gleich; Sim Dach +1,7, OG3 +0,4 (über 0.48.7); 16 Scans gleich; Plan7_EG 147 → 283, Plan6_UG 145 → 193
+(Punktbogen, schon halb Kies), Plan6_EG 51 → 58. Genauigkeit Plan7_EG 99,53 → 99,08 = Artefakt (212 von 282 Kies-Kreisen auf entflecktem Prüfbild ohne Tinte).
+**Verworfen (06.12.): Schrift im 8°-Flügel gedreht lesen** (PLAN3_EG/OG1–3: 89 Fehlstellen schräg 8°/98°, nicht überlappt). Orakel je Fehlstelle: Ausschnitt um den
+Originalort, 6 Drehungen, Tesseract psm 6/11 – nur 10 von 71 gelesen (meist Raumstempel „0203-01-04072“ zerrissen, h 1,0–1,6 mm). Ganze Seite um 8° gedreht: 0.
 **Simuliert, Stand 0.43.0** (21.11., 18 Pläne): 150 dpi Treffer 87,1–100 %, Genauigkeit 96,1–100 %, Lage 95 % ≤ 0,23 mm, Texte 1259 von 7446, Wörter falsch 638, Zeit 873 s.
 **Zweite Stufe 300 dpi** (`--dpi 300 --jobs 2`, ~17 min, PLAN3 ~16000×8500 px): Treffer 87,9–100 %, Genauigkeit 98,4–100 %,
 Lage 95 % ≤ 0,16 mm, Texte 1973 von 7446, Wörter falsch 877, Zeit 1726 s. Schrift bleibt trotz gleicher Auflösung weit unter den

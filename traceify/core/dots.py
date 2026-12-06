@@ -25,6 +25,9 @@ SPREAD_MM = 0.5       # Nachbarn müssen flächig liegen (kleinere Streuung quer
 MIN_GROUP = 30        # Mindestgröße eines Punktfelds
 FREE_MM = 0.25        # so weit um den Klecks keine andere Tinte (Schrift, Linien)
 MAX_REGULAR = 0.35    # Anteil Punkte mit Nachbarn genau gegenüber in gleichem Abstand: gepunktete Linien
+GROW_STEP = 3.0       # Randpunkte: so viele typische Nachbarabstände bis zu erkannten Punkten
+GROW_SIZE = 1.5       # Fläche höchstens so viel kleiner/größer als die erkannten (5–95 %)
+GROW_ROUNDS = 6
 
 
 PAPER_MM = 10.0       # Fenster für die Papierhelligkeit (Median über die Blockwerte)
@@ -75,7 +78,8 @@ def find_dots(gray: np.ndarray, px_per_mm: float, boxes: Sequence[Tuple[int, int
         return [], mask
     x, y, w, h, a = (st[1:, i] for i in range(5))
     big = np.maximum(w, h)
-    idx = np.nonzero((big <= MAX_MM * px_per_mm) & (big <= 2 * np.minimum(w, h) + 1) & (a >= 3))[0]
+    area_ok = (big <= MAX_MM * px_per_mm) & (big <= 2 * np.minimum(w, h) + 1) & (a >= 3)
+    idx = np.nonzero(area_ok)[0]
     free = int(np.ceil(FREE_MM * px_per_mm))
     H, W = bw.shape
     cand = np.zeros(n, bool)
@@ -117,13 +121,54 @@ def find_dots(gray: np.ndarray, px_per_mm: float, boxes: Sequence[Tuple[int, int
         reg = regular_share(P)
         share = np.bincount(grp, reg) / np.maximum(1, np.bincount(grp))
         sel &= share[grp] < MAX_REGULAR
+    acc, pts = idx[sel], P[sel]
+    if len(acc):
+        acc, pts = _grow(acc, pts, area_ok, cen[1:], a, boxes, px_per_mm)
     out = []
-    for i, p in zip(idx[sel], P[sel]):
+    for i, p in zip(acc, pts):
         d = (w[i] + h[i]) / 2.0
         # shortcut: Klecks = Kreis + halbe Strichbreite ringsum, Strich ~1 px angenommen
         out.append(Circle((float(p[0]), float(p[1])), max(d / 2 - 0.5, d / 4), LAYER_GRAVEL))
-    mask[np.isin(lab, idx[sel] + 1)] = 255
+    mask[np.isin(lab, acc + 1)] = 255
     return out, mask
+
+
+def _grow(acc, pts, pool_ok, cen, area, boxes, px_per_mm):
+    """Erkannte Punktfelder um gleich große Kleckse am Rand erweitern. Randpunkte stehen oft nahe an
+    der Umrisslinie (nicht „frei“) und haben dann zu wenig freie Nachbarn (Plan7_EG: Estrichfläche
+    nur in der Mitte erkannt). Aufgenommen wird, wer einen erkannten und insgesamt ≥ 3 flächig
+    verteilte Nachbarn hat – an einer gepunkteten Linie liegen die Nachbarn in einer Reihe, das Feld
+    wächst dort höchstens einen Schritt hinein."""
+    from scipy.spatial import cKDTree
+    pool = np.nonzero(pool_ok)[0]
+    pool = pool[~np.isin(pool, acc)]
+    lo, hi = np.percentile(area[acc], (5, 95))
+    pool = pool[(area[pool] >= lo / GROW_SIZE) & (area[pool] <= hi * GROW_SIZE)]
+    if boxes and len(pool):
+        c = cen[pool]
+        inside = np.zeros(len(pool), bool)
+        for bx, by, bw_, bh in boxes:
+            inside |= (c[:, 0] >= bx) & (c[:, 0] < bx + bw_) & (c[:, 1] >= by) & (c[:, 1] < by + bh)
+        pool = pool[~inside]
+    if not len(pool) or len(pts) < 2:
+        return acc, pts
+    step = GROW_STEP * float(np.median(cKDTree(pts).query(pts, k=2)[0][:, 1]))
+    step = min(step, RADIUS_MM * px_per_mm)
+    spread = 0.5 * SPREAD_MM * px_per_mm
+    for _ in range(GROW_ROUNDS):
+        near = cKDTree(pts).query_ball_point(cen[pool], step, return_length=True)
+        both = np.concatenate([pts, cen[pool]])
+        add = np.zeros(len(pool), bool)
+        for k, nb in enumerate(cKDTree(both).query_ball_point(cen[pool], step)):
+            if near[k] >= 1 and len(nb) >= 4:            # mit sich selbst: ≥ 3 Nachbarn
+                ev = np.linalg.eigvalsh(np.cov(both[nb].T))  # flächig, nicht eine Punktreihe
+                add[k] = np.sqrt(max(ev[0], 0.0)) >= spread
+        if not add.any():
+            break
+        acc = np.concatenate([acc, pool[add]])
+        pts = np.concatenate([pts, cen[pool[add]]])
+        pool = pool[~add]
+    return acc, pts
 
 
 def regular_share(P: np.ndarray) -> np.ndarray:

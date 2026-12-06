@@ -116,3 +116,29 @@ def test_kies_auf_vergilbtem_papier_mit_rauschen():
     blk = np.full((300, 300), 255, np.uint8)
     blk[50:250, 50:250] = 0
     assert dots.flatten_paper(blk, 10.0)[150, 150] == 0
+
+
+def test_randpunkte_wachsen_punktlinie_nicht():
+    """0.48.8: Punkte dicht an der Umrandung sind nicht frei stehend – sie kommen über das Wachsen
+    vom erkannten Feld dazu; eine anschließende Punktreihe wächst nicht mit."""
+    img = np.full((500, 900), 255, np.uint8)
+    cv2.rectangle(img, (20, 20), (420, 470), 0, 3)
+    rng = np.random.default_rng(5)
+    gx, gy = np.meshgrid(np.arange(45, 400, 14), np.arange(45, 450, 14))
+    for px, py in np.column_stack([gx.ravel(), gy.ravel()]) + rng.uniform(-3, 3, (gx.size, 2)):
+        cv2.circle(img, (int(px), int(py)), 2, 0, -1)
+    rim = [(26, y) for y in range(50, 450, 14)] + [(x, 26) for x in range(50, 400, 14)]
+    for px, py in rim:                                   # 2 px neben der Umrandung
+        cv2.circle(img, (px, py), 2, 0, -1)
+    for k in range(60):                                  # Punktreihe ab dem Feldrand nach rechts
+        cv2.circle(img, (432 + 7 * k, 250), 2, 0, -1)
+    circ, _ = dots.find_dots(img, 10.0)
+    near_rim = [c for c in circ if c.center[0] < 30 or c.center[1] < 30]
+    on_row = [c for c in circ if c.center[0] > 480]
+    assert len(near_rim) > 0.6 * len(rim)
+    assert on_row == []
+    dots.GROW_ROUNDS, old = 0, dots.GROW_ROUNDS
+    try:
+        assert not [c for c in dots.find_dots(img, 10.0)[0] if c.center[0] < 30 or c.center[1] < 30]
+    finally:
+        dots.GROW_ROUNDS = old

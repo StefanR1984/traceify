@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.48.8 – 06.12.2026
+### Kies und Punktfelder
+- **Ganze Punktfelder statt nur der Mitte:** Punkte am Rand eines Kies- oder Estrichfelds stehen oft dicht an der Umrisslinie, gelten dann nicht als frei stehend und fehlten – mit ihnen fehlten den Nachbarn die nötigen sechs Punkte im Umkreis. Erkannte Felder wachsen jetzt um gleich große Punkte bis zum dreifachen typischen Punktabstand, wenn der Punkt einen erkannten und insgesamt mindestens drei flächig verteilte Nachbarn hat. Eine anschließende gepunktete Linie wächst nicht mit.
+- Gemessen: echte Plots PLAN2_Dach Treffer 94,1 → 97,9 % (Kies-Flächen 35 → 12), PLAN2_OG3 97,3 → 98,1 %, übrige Plots, Texte und alle 16 Scans unverändert; Simulation PLAN2_Dach +1,7, PLAN2_OG3 +0,4. Plan7_EG 147 → 283 Kies-Punkte (Estrichflächen ganz), Plan6_UG 145 → 193, Plan6_EG 51 → 58.
+
 ## 0.48.7 – 05.12.2026
 ### Kies und Punktfelder
 - **Ungleich helles Papier:** Vor der Suche nach Kies-Punkten wird dunkleres Papier (vergilbt, zur Ecke dunkler) auf die hellste Papierstelle angehoben – geschätzt als Median je Block über 10 mm, höchstens 40 Grauwerte. Die Punktschwelle liegt nahe am Papier; auf dunklerem Papier fielen sonst Rauschkörner darunter, und kein Punkt stand mehr frei.
