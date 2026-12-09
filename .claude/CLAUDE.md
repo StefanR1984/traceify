@@ -357,6 +357,11 @@ Echt alle 17 Plots unverändert (Werte identisch); Sim Treffer +0…+1,55 (PLAN3
 15-%-Schwelle → `straighten` richtet gar nicht aus. Band-Umrisse als Beleg in `estimate_skew` aufgenommen: half nicht (Spitze wandert nach −1,2°), verworfen.
 Nebenbefund: schräge, eng parallele Dreifachlinie (Plan7_EG ~15°, Möbel) wird Band – `_lengthwise_gaps` prüft nur waagrecht/senkrecht (vorher auch Geflecht).
 Offen: Splitter-Rest Möbel/graue Kleinformen/Strichkreise (Strichkreis als DASHED-Kreis erkennen wäre eigener Schritt), `estimate_skew` ohne Ergebnis heißt kein Ausrichten.
+**0.48.10 Ausrichten ohne Schräglage:** image 94.png (96 dpi, Winkel langer Linien streuen ±4°) hatte vor 0.48.9 eine knappe Schätzung −0,23°; mit den
+neuen Wandbändern wandert die Histogrammspitze nach −1,2° und das Gewicht ±0,4° um sie fällt unter 15 % → `estimate_skew` None → `straighten` brach ab, kein
+`align_axes` → Ortho 33,9 → 14,8 %. Jetzt `straighten`: None → Schräglage 0, normales `align_axes`/`second_axes` (Tintenprüfung wie sonst), Rückgabe bleibt None
+(keine Meta `schraeglage`). image 94.png Ortho 32,9 %, Objekte 1021 → 978, Splitter 38 → 29, Abdeckung gleich; echte Plots, Simulation, übrige 15 Scans und
+Plan4–7 bitgleich in den Kennzahlen (dort gibt es immer eine Schätzung). Verworfen vorher: Band-Umrisse als Beleg in `estimate_skew` (0.48.9-Notiz).
 Originalort, 6 Drehungen, Tesseract psm 6/11 – nur 10 von 71 gelesen (meist Raumstempel „0203-01-04072“ zerrissen, h 1,0–1,6 mm). Ganze Seite um 8° gedreht: 0.
 **Simuliert, Stand 0.43.0** (21.11., 18 Pläne): 150 dpi Treffer 87,1–100 %, Genauigkeit 96,1–100 %, Lage 95 % ≤ 0,23 mm, Texte 1259 von 7446, Wörter falsch 638, Zeit 873 s.
 **Zweite Stufe 300 dpi** (`--dpi 300 --jobs 2`, ~17 min, PLAN3 ~16000×8500 px): Treffer 87,9–100 %, Genauigkeit 98,4–100 %,
