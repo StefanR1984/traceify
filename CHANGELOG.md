@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.48.9 – 09.12.2026
+### Vektorisierung
+- **Schmale gerasterte Wände als Wandband:** Grau gerasterte oder gesprenkelte Wände um 1 mm Breite waren schmaler als die Wandband-Mindestbreite (4 typische Strichbreiten) und wurden skelettiert – ein Zickzack-Geflecht aus Splittern (Linien < 1 mm). Jetzt gilt ab 2,5 Strichbreiten (mindestens 0,8 mm) ein Band, wenn es lang gestreckt ist (Länge ≥ 8 Breiten) oder ein schon gefundenes Band fortsetzt; kompakte Kleckse (Möbeldetails, Schrift) bleiben Linien.
+- Gemessen an den Scans Plan4–7: Splitter 8603 → 8168, Objekte 29107 → 28036, Abdeckung gleich oder besser (Plan7_EG 98,9 → 99,2 %), Genauigkeit gleich. Echte Plots und Texte unverändert; Simulation Treffer +0…+1,6 (PLAN3_UG1, PLAN3_OG2, PLAN2), Objekte −6 %, Texte gleich. 16 Scans Abdeckung gleich oder besser; image 94.png Ortho 34 → 15 %: dort fällt die knappe Schräglagen-Schätzung (−0,23°) weg, weil schraffierte Innenwände jetzt Band sind.
+
 ## 0.48.8 – 06.12.2026
 ### Kies und Punktfelder
 - **Ganze Punktfelder statt nur der Mitte:** Punkte am Rand eines Kies- oder Estrichfelds stehen oft dicht an der Umrisslinie, gelten dann nicht als frei stehend und fehlten – mit ihnen fehlten den Nachbarn die nötigen sechs Punkte im Umkreis. Erkannte Felder wachsen jetzt um gleich große Punkte bis zum dreifachen typischen Punktabstand, wenn der Punkt einen erkannten und insgesamt mindestens drei flächig verteilte Nachbarn hat. Eine anschließende gepunktete Linie wächst nicht mit.

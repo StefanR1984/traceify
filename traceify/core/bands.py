@@ -19,6 +19,8 @@ W_MIN_MM = 0.8        # Band mindestens so breit (Papier-mm)
 FILL_MIN = 0.7        # Tintenanteil im Band (Lücken der Schraffur ≤ 30 %)
 LEN_MIN = 3.0         # Fläche mindestens LEN_MIN × W_MIN_MM
 STROKE_FACTOR = 4.0   # und mindestens so viel mal breiter als der typische Strich der Zeichnung
+LOOSE_FACTOR = 2.5    # schmalere Bänder (gerasterte Wände ~1 mm) ab so viel mal Strichbreite …
+LOOSE_LEN = 8.0       # … nur lang gestreckt (Länge ≥ LOOSE_LEN × Breite) oder als Fortsetzung eines Bands
 
 
 def stroke_width(m: np.ndarray) -> float:
@@ -35,14 +37,26 @@ def find_bands(bw: np.ndarray, px_per_mm: float, w_min_mm: float = W_MIN_MM,
     Grobe Scans haben dicke Striche (Möbel, Schrift ~1 mm): ein Band muss deshalb auch deutlich
     breiter sein als der typische Strich, sonst bleibt alles beim Skelett."""
     m = (bw > 0).astype(np.uint8)
-    w_px = max(w_min_mm * px_per_mm, STROKE_FACTOR * stroke_width(m))
+    sw = stroke_width(m)
+    w_px = max(w_min_mm * px_per_mm, STROKE_FACTOR * sw)
     solid = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    out = _bands(solid, m, w_px, px_per_mm, fill_min)
+    # Gerasterte/gesprenkelte Wände um 1 mm sind schmaler als 4 Striche: ihr Skelett ist ein
+    # Zickzack-Geflecht aus Splittern. Schmaler erlaubt, aber nur lange Streifen (keine Möbel-
+    # oder Schriftkleckse) oder Stücke, die ein schon gefundenes Band fortsetzen
+    w2 = max(w_min_mm * px_per_mm, LOOSE_FACTOR * sw)
+    if w2 < w_px:
+        out |= _bands(solid, m, w2, px_per_mm, fill_min, strict=out)
+    return out
+
+
+def _bands(solid, m, w_px, px_per_mm, fill_min, strict=None) -> np.ndarray:
     r = max(2, int(round(w_px / 2)))
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
     band = cv2.morphologyEx(solid, cv2.MORPH_OPEN, k)
     n, lab, st, _ = cv2.connectedComponentsWithStats(band, connectivity=8)
     if n <= 1:
-        return np.zeros(bw.shape[:2], bool)
+        return np.zeros(m.shape[:2], bool)
     keep = np.zeros(n, bool)
     min_area = LEN_MIN * w_px * w_px
     for i in range(1, n):
@@ -50,6 +64,9 @@ def find_bands(bw: np.ndarray, px_per_mm: float, w_min_mm: float = W_MIN_MM,
             continue
         x, y, w, h = st[i, :4]
         sub = lab[y:y + h, x:x + w] == i
+        if strict is not None and not strict[y:y + h, x:x + w][sub].any() and \
+                max(cv2.minAreaRect(cv2.findNonZero(sub.astype(np.uint8)))[1]) < LOOSE_LEN * w_px:
+            continue
         ink = m[y:y + h, x:x + w]
         keep[i] = ink[sub].mean() >= fill_min and not _lengthwise_gaps(sub, ink, px_per_mm)
     return keep[lab]
