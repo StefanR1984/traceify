@@ -341,6 +341,22 @@ Punktlinie wächst nicht mit), 6 Runden. Erst „≥ 2 erkannte Nachbarn“ (2×
 Flächen 35 → 12, kies_genau 99,98 → 99,82), OG3 +0,8, Rest/Texte gleich; Sim Dach +1,7, OG3 +0,4 (über 0.48.7); 16 Scans gleich; Plan7_EG 147 → 283, Plan6_UG 145 → 193
 (Punktbogen, schon halb Kies), Plan6_EG 51 → 58. Genauigkeit Plan7_EG 99,53 → 99,08 = Artefakt (212 von 282 Kies-Kreisen auf entflecktem Prüfbild ohne Tinte).
 **Verworfen (06.12.): Schrift im 8°-Flügel gedreht lesen** (PLAN3_EG/OG1–3: 89 Fehlstellen schräg 8°/98°, nicht überlappt). Orakel je Fehlstelle: Ausschnitt um den
+**0.48.9 Splitter auf Scans** (09.12., Notizordner local_379be5d4 `ERGEBNIS_2026-12-09_splitter.md`): Plan4_EG/6_OG1/7_EG 979/1117/958 Splitter (Linie < 1 mm).
+Klassen (Ende angeschlossen = Objekt ≤ max(2 px, 0,3 mm)): beide Enden quer zum Nachbarn 446/766/476, Kleingruppe (Teil < 6 mm, alle Stücke < 3 mm:
+ungelesene graue Schrift, Stuhlnummern „9.1“, Pflanzen) 327/216/248, ein Ende Stummel 68/37/91, fluchtet beidseits 60/37/33, SCHRAFFUR 41/19/16,
+SCANPUNKTE 12/20/88. Lage: 298/530/352 in breiter Tinte (Mitte ≥ 0,3 mm im 0,4-mm-geschlossenen Binärbild) – **gerasterte (Plan6, ~0,95 mm, Rasterpunkte)
+bzw. gesprenkelte Wände (Plan7)**, Skelett = Zickzack-Geflecht. `bands.find_bands` verwarf sie: Mindestbreite max(0,8 mm, 4 × `stroke_width` 3,8 px) = 15 px
+> Wand 11 px. Rest „dünn“: Möbel (Stühle, Tische, graue Kleinformen), Strichkreise (Striche ~1 mm, echt kurz), ungelesene graue Schrift – kein gemeinsamer Hebel.
+**0.48.9** `find_bands` zweite Stufe: Breite max(0,8 mm, `LOOSE_FACTOR` 2,5 × Strich), Bauteil nur, wenn minAreaRect-Länge ≥ `LOOSE_LEN` 8 × Breite oder es
+ein Band der strengen Stufe berührt; sonst gleiche Prüfungen (Tinte ≥ 70 %, `_lengthwise_gaps`). Ohne Längenregel wurden Möbelkleckse (Tisch-/Stuhlgruppen,
+Δ-Symbole, Pflanzen, Säulen; len/w 2–6) Band. Plan4–7: Splitter 8603 → 8168, Objekte 29107 → 28036, offene Enden 13301 → 13237, Abdeckung gleich/besser
+(Plan7_EG 98,93 → 99,16), Genauigkeit gleich; Plan4_EG.pdf unverändert (Wände < 0,8 mm – mit 0,6 mm Untergrenze +80 Splitter im Band, nicht gemacht).
+Echt alle 17 Plots unverändert (Werte identisch); Sim Treffer +0…+1,55 (PLAN3_UG1 +1,55, OG2 +1,39, PLAN2_OG2 +1,02), Genauigkeit −0,08…+0,29, Objekte
+65758 → 61891, Texte 1609/700 gleich; Scans Abdeckung gleich/besser (image-27 97,0 → 98,0, image-37 96,7 → 98,1), Objekte −0…−14 %; **image 94.png Ortho
+33,9 → 14,8 %**: 3 Stücke schraffierter Innenwände (96 dpi) werden Band, die knappe Schräglagen-Schätzung (−0,23°, Winkel streuen ±4°) fällt unter die
+15-%-Schwelle → `straighten` richtet gar nicht aus. Band-Umrisse als Beleg in `estimate_skew` aufgenommen: half nicht (Spitze wandert nach −1,2°), verworfen.
+Nebenbefund: schräge, eng parallele Dreifachlinie (Plan7_EG ~15°, Möbel) wird Band – `_lengthwise_gaps` prüft nur waagrecht/senkrecht (vorher auch Geflecht).
+Offen: Splitter-Rest Möbel/graue Kleinformen/Strichkreise (Strichkreis als DASHED-Kreis erkennen wäre eigener Schritt), `estimate_skew` ohne Ergebnis heißt kein Ausrichten.
 Originalort, 6 Drehungen, Tesseract psm 6/11 – nur 10 von 71 gelesen (meist Raumstempel „0203-01-04072“ zerrissen, h 1,0–1,6 mm). Ganze Seite um 8° gedreht: 0.
 **Simuliert, Stand 0.43.0** (21.11., 18 Pläne): 150 dpi Treffer 87,1–100 %, Genauigkeit 96,1–100 %, Lage 95 % ≤ 0,23 mm, Texte 1259 von 7446, Wörter falsch 638, Zeit 873 s.
 **Zweite Stufe 300 dpi** (`--dpi 300 --jobs 2`, ~17 min, PLAN3 ~16000×8500 px): Treffer 87,9–100 %, Genauigkeit 98,4–100 %,
