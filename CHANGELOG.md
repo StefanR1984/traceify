@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.48.10 – 09.12.2026
+### Vektorisierung
+- **Ausrichten auch ohne eindeutige Schräglage:** Streuen die Winkel der langen Linien zu stark (kleine, unruhige Scans), findet die Schräglagen-Schätzung keine klare Spitze. Bisher wurde dann gar nicht ausgerichtet, und fast waagrechte Linien blieben schief. Jetzt werden sie in diesem Fall an den Blattachsen ausgerichtet (Schräglage 0), mit derselben Tintenprüfung wie sonst.
+- Behebt den Rückschritt aus 0.48.9 bei image 94.png: Ortho 14,8 → 32,9 % (vor 0.48.9 33,9 %), Objekte 1021 → 978. Alle anderen Scans, Plan4–7, echte Plots und Simulation unverändert.
+
 ## 0.48.9 – 09.12.2026
 ### Vektorisierung
 - **Schmale gerasterte Wände als Wandband:** Grau gerasterte oder gesprenkelte Wände um 1 mm Breite waren schmaler als die Wandband-Mindestbreite (4 typische Strichbreiten) und wurden skelettiert – ein Zickzack-Geflecht aus Splittern (Linien < 1 mm). Jetzt gilt ab 2,5 Strichbreiten (mindestens 0,8 mm) ein Band, wenn es lang gestreckt ist (Länge ≥ 8 Breiten) oder ein schon gefundenes Band fortsetzt; kompakte Kleckse (Möbeldetails, Schrift) bleiben Linien.

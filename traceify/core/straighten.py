@@ -103,8 +103,11 @@ def straighten(ents: list, width: int, height: int, tol_deg: float = 3.0,
     sind echt schräg gezeichnet (z. B. Dachpläne) und bleiben, wie sie sind.
     Gibt die Schräglage zurück (Grad, Bild) oder None, wenn keine bestimmbar war."""
     skew = estimate_skew(ents, min_len)
-    if skew is None:
-        return None
+    found = skew is not None
+    if not found:
+        # keine eindeutige Schräglage (unruhige Scans, Winkel streuen): trotzdem an den Blattachsen
+        # ausrichten – sonst bleibt jede fast waagrechte Linie schief
+        skew = 0.0
     c = (width / 2.0, height / 2.0)
     align_axes(ents, skew, c, tol_deg=tol_deg, join_tol=join_tol, min_px=min_px, ink=ink)
     if second:
@@ -112,4 +115,4 @@ def straighten(ents: list, width: int, height: int, tol_deg: float = 3.0,
         for ax in second_axes(bau, skew, min_len):
             align_axes(bau, ax, c, tol_deg=min(tol_deg, 1.5), join_tol=join_tol,
                        max_shift=second_shift)
-    return skew
+    return skew if found else None
