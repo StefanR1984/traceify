@@ -382,6 +382,11 @@ Sprenkeln (Belag, Estrich) und Rest. Gründe, warum `detect_dashed` die geraden 
 Sperre Obergrenze −29/−35; Lückenfaktor 3,0 statt 1,6 + angle 8°: Plan4 −6, Plan7 −22, Plan6_OG1 −6 mit 17 neuen Strichlinien (173 mm) auf einem Plan fast ohne
 Strichlinien = Scheinlinien aus Schrift. Bögen brächten auf Plan4 ~20 Splitter, eigener Kettenbau nötig. Gewinn ≤ ~2–3 % der Splitter je Plan bei hohem Scheinlinien-
 Risiko – nicht gebaut, nicht gemessen. Die meisten Striche sind ≥ 1 mm und zählen gar nicht als Splitter; Nutzen wäre eher der Linientyp (CAD), nicht die Splitterzahl.
+**0.48.12 Schrift frei** (10.12., Notizordner local_379be5d4 `ERGEBNIS_2026-12-10_schrift_frei.md`, `schrift_04812/`): 172 freie Fehlstellen
+(ohne PLAN3_UG1) nach erster verlorener Stufe: Tesseract liest Unsinn 122 (kleine cm-Maße an Sternen/Schraffur), nichts 23, Filter 19, merge 6;
+bei 32 hatte eine Vergrößerung der zweiten Lesung den Text. `second_read.add`: bestätigte Lesung ersetzt eine, die in genau einer Ziffer abweicht
+(`one_digit_off`, nicht zu 8/9 – Sim las vergrößert „1.01“ → „1.91“, ohne Sperre Sim −30); `ocr.strip_tick_plus` „+50“/„30+“ → Zahl (nach second_read,
+vorher gilt „+50“ als Fehllesung). Echt Texte 2196 → 2202, falsch 237 → 231, Treffer gleich, Objekte −4; Sim falsch 700 → 696; Scans gleich.
 Originalort, 6 Drehungen, Tesseract psm 6/11 – nur 10 von 71 gelesen (meist Raumstempel „0203-01-04072“ zerrissen, h 1,0–1,6 mm). Ganze Seite um 8° gedreht: 0.
 **Simuliert, Stand 0.43.0** (21.11., 18 Pläne): 150 dpi Treffer 87,1–100 %, Genauigkeit 96,1–100 %, Lage 95 % ≤ 0,23 mm, Texte 1259 von 7446, Wörter falsch 638, Zeit 873 s.
 **Zweite Stufe 300 dpi** (`--dpi 300 --jobs 2`, ~17 min, PLAN3 ~16000×8500 px): Treffer 87,9–100 %, Genauigkeit 98,4–100 %,
