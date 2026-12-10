@@ -710,3 +710,12 @@ def test_zahl_zwei_schrifthoehen_neben_einzelstern():
     assert len(g) == 1 and g[0][4][1] == g[0][4][2] == pytest.approx(640, abs=1)
     x, y, w, h = g[0][0]
     assert x <= 682 and x + w >= 705
+
+
+def test_maszstern_als_plus_an_der_zahl():
+    # 0.48.12: Tesseract liest den Maßstern neben einem cm-Maß als „+“ („+50“, „30+“)
+    from traceify.core.ocr import strip_tick_plus
+    from traceify.core.model import Text
+    t = [Text(s, (0, 0), 10) for s in ("+50", "30+", "+2.73", "+", "+5", "726+", "Lager+", "+-0.00")]
+    strip_tick_plus(t)
+    assert [x.text for x in t] == ["50", "30", "+2.73", "+", "+5", "726", "Lager+", "+-0.00"]

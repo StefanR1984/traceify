@@ -64,9 +64,17 @@ def _inside(p, b, pad=4) -> bool:
     return b[0] - pad <= p[0] <= b[0] + b[2] + pad and b[1] - pad <= p[1] <= b[1] + b[3] + pad
 
 
+def one_digit_off(old: str, new: str) -> bool:
+    """Gleich lang, genau eine Ziffer anders („1.43⁵“/„1.13⁵“, „9201-…“/„0201-…“). Nicht zu 8/9 hin:
+    vergrößert (kubisch) schließen sich offene Ziffern („1.01“ → „1.91“, „6.50“ → „8.50“ – Sim 15 von 17 Tauschen)."""
+    diff = [(a, b) for a, b in zip(old, new) if a != b]
+    return (len(old) == len(new) and len(diff) == 1 and all(c in "0123456789" for c in diff[0])
+            and diff[0][1] not in "89")
+
+
 def add(texts: List[Text], boxes: list, new: Text, box, lex=()) -> bool:
-    """Text übernehmen: frei → anhängen; verlängert vorhandene Lesungen oder diese sind
-    Fehllesungen → ersetzen; sonst verwerfen."""
+    """Text übernehmen: frei → anhängen; verlängert vorhandene Lesungen, diese sind Fehllesungen
+    oder weichen in genau einer Ziffer ab → ersetzen; sonst verwerfen."""
     near = [i for i, b in enumerate(boxes)
             if _inside((box[0] + box[2] / 2, box[1] + box[3] / 2), b)
             or _inside((b[0] + b[2] / 2, b[1] + b[3] / 2), box, 0)]
@@ -74,7 +82,8 @@ def add(texts: List[Text], boxes: list, new: Text, box, lex=()) -> bool:
     for i in near:
         old = texts[i].text
         longer = _core(old) and _core(old) in n and len(old) < len(new.text)
-        if not longer and not _junk(old, lex):
+        # eine Ziffer anders: beide Vergrößerungen gleich schlagen die erste Lesung (echte Plots 12 : 1)
+        if not longer and not one_digit_off(old, new.text) and not _junk(old, lex):
             return False
     for i in reversed(near):
         del texts[i], boxes[i]

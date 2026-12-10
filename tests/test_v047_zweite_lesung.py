@@ -75,3 +75,18 @@ def test_vorab_gestartet_gleiches_ergebnis():
     assert SR.read(src, s, texts, boxes, lex=(), pending=pending) == 1
     assert boxes == [(100, 50, 40, 12)] and texts[0].text == "2.40"
     assert SR.start(np.zeros((7000, 7000), np.uint8), s, run) is None     # zu groß
+
+
+def test_eine_ziffer_anders_weicht_der_doppelt_bestaetigten_lesung():
+    # 0.48.12: beide Vergrößerungen lesen gleich, die erste Lesung hat genau eine andere Ziffer
+    from traceify.core.lexicon import Lexicon
+    lex, box = Lexicon(), (10, 10, 40, 12)
+    for old, new in (("1.43⁵", "1.13⁵"), ("1.91", "1.01"), ("9201-01-04004 Büro", "0201-01-04004 Büro")):
+        texts, boxes = [Text(old, (10, 22), 10)], [box]
+        assert SR.add(texts, boxes, Text(new, (10, 22), 10), box, lex) and texts[0].text == new
+    # Buchstaben, Länge oder zwei Ziffern anders: bleibt
+    for old, new in (("Waschr.", "Wascht."), ("14⁷⁵", "14"), ("2.41", "2.17")):
+        texts, boxes = [Text(old, (10, 22), 10)], [box]
+        assert not SR.add(texts, boxes, Text(new, (10, 22), 10), box, lex), old
+    assert SR.one_digit_off("1.25", "1.26") and not SR.one_digit_off("1.25", "1.25") and not SR.one_digit_off("Flut", "Flur")
+    assert not SR.one_digit_off("1.01", "1.91") and not SR.one_digit_off("6.50", "8.50")

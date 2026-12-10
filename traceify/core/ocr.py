@@ -780,12 +780,24 @@ def recognize(gray: np.ndarray, s: OcrSettings, px_per_mm: float = 0.0, zoom: in
             quarter_superscripts(detail, texts, boxes)
     if pending is not None:
         second_read.read(page, s, texts, boxes, lex=lex, pending=pending)
+    strip_tick_plus(texts)
     if s.dictionary:
         from .lexicon import fix_room_codes
         fix_room_codes(texts)
     if zoom != 1:
         boxes = [(x // zoom, y // zoom, -(-w // zoom), -(-h // zoom)) for x, y, w, h in boxes]
     return texts, boxes
+
+
+_TICK_PLUS = re.compile(r"\+\d{2,3}|\d{2,3}\+")
+
+
+def strip_tick_plus(texts) -> None:
+    """Maßstern neben einem cm-Maß als „+“ gelesen („+50“, „30+“) → nur die Zahl. Erst nach der zweiten
+    Lesung: bis dahin gilt „+50“ als Fehllesung, die einer bestätigten Lesung weicht."""
+    for t in texts:
+        if _TICK_PLUS.fullmatch(t.text):
+            t.text = t.text.strip("+")
 
 
 def _overlap(a, b) -> float:

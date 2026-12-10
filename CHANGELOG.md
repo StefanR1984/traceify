@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.48.12 – 10.12.2026
+### Texterkennung
+- **Bestätigte Nachlesung korrigiert eine Ziffer:** Lesen die 1,5- und 2-fach vergrößerte Seitenlesung an derselben Stelle gleich und weicht die erste Lesung nur in genau einer Ziffer ab („1.43⁵“ statt „1.13⁵“, „1.91“ statt „1.01“, „4.07 Büro“ statt „2.07 Büro“), gilt jetzt die Nachlesung. Nicht, wenn die neue Ziffer eine 8 oder 9 ist – vergrößert schließen sich offene Ziffern („1.01“ → „1.91“).
+- **Maßstern als „+“:** Tesseract liest den Stern neben kleinen Maßen als Pluszeichen („+50“, „30+“); bei zwei- und dreistelligen Zahlen fällt es jetzt weg.
+- Gemessen an den 17 echten Plots: Texte richtig 2196 → 2202, falsche Wörter 237 → 231, Trefferquote und Genauigkeit gleich (Objekte −4). Simulation Texte gleich, falsch 700 → 696; 16 Scans unverändert.
+
 ## 0.48.11 – 10.12.2026
 ### Vektorisierung
 - **Doppelte Splitter auf Linien streichen:** Kurze Stücke unter 1 mm, die bis 0,15 mm neben einer längeren Linie auf ihr liegen (Strichrest auf der Strichlinie, Skelettstück neben der eingepassten Linie, dünnes Stück auf dicker Linie), fallen jetzt weg – auch wenn die längere Linie eine andere Art hat. Schraffur bleibt unberührt.
