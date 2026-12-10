@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.48.13 – 11.12.2026
+### Geschwindigkeit
+- **Maßzahlen-Lesung neben der Seitenlesung:** Die Suche nach Maßzahlen in Lücken der Maßlinien (Sterne, Ziffern-Schablonen) hängt nur am Bild und läuft jetzt in einem eigenen Thread, während Tesseract die Seite liest – vorher lief sie danach allein. Dazu kleinere Einsparungen im Schablonenvergleich (Zwischenbild einmal statt je Ziffer, Teilsortierung statt Sortierung).
+- Ausgabe unverändert (Objekte und Texte bitgleich an PLAN2_EG, PLAN3_EG, image-11, image-4, Plan7_EG; alle Kennzahlen der echten Plots, der Simulation und der 16 Scans gleich). Zeiten (Minimum zweier abwechselnder Läufe): PLAN2_EG 58,5 → 51,0 s, PLAN3_EG 30,1 → 27,8 s, image-11 35,0 → 31,4 s, image-4 27,6 → 25,2 s, Plan7_EG 27,8 → 23,0 s.
+
 ## 0.48.12 – 10.12.2026
 ### Texterkennung
 - **Bestätigte Nachlesung korrigiert eine Ziffer:** Lesen die 1,5- und 2-fach vergrößerte Seitenlesung an derselben Stelle gleich und weicht die erste Lesung nur in genau einer Ziffer ab („1.43⁵“ statt „1.13⁵“, „1.91“ statt „1.01“, „4.07 Büro“ statt „2.07 Büro“), gilt jetzt die Nachlesung. Nicht, wenn die neue Ziffer eine 8 oder 9 ist – vergrößert schließen sich offene Ziffern („1.01“ → „1.91“).

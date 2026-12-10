@@ -582,12 +582,17 @@ def _scaled(t: np.ndarray, hs: float) -> np.ndarray:
     return (cv2.resize(t, (w, max(3, int(round(hs)))), interpolation=cv2.INTER_AREA) > 0.4).astype(np.float32)
 
 
-def _match(I: np.ndarray, W: np.ndarray, t: np.ndarray) -> np.ndarray:
+_K3 = np.ones((3, 3), np.uint8)
+
+
+def _match(I: np.ndarray, W: np.ndarray, t: np.ndarray, Iw: Optional[np.ndarray] = None) -> np.ndarray:
     """Überdeckung Schablone/Tinte an jeder Stelle: Tinte auf der Schablone geteilt durch
-    (Schablone + Tinte daneben). Wo W = 0 ist (bekannte Fremdtinte: Stern, Linie), zählt nichts."""
+    (Schablone + Tinte daneben). Wo W = 0 ist (bekannte Fremdtinte: Stern, Linie), zählt nichts.
+    Iw: I * W, falls schon berechnet (gleiche Fenster für alle Ziffern)."""
     import cv2
-    bg = 1 - cv2.dilate(t, np.ones((3, 3), np.uint8))
-    Iw = I * W
+    bg = 1 - cv2.dilate(t, _K3)
+    if Iw is None:
+        Iw = I * W
     vis = cv2.matchTemplate(W, t, cv2.TM_CCORR)
     sc = cv2.matchTemplate(Iw, t, cv2.TM_CCORR) / (vis + cv2.matchTemplate(Iw, bg, cv2.TM_CCORR) + 1e-3)
     sc[vis < 0.5 * t.sum()] = -1                     # Schablone überwiegend verdeckt
@@ -600,13 +605,14 @@ def _digit_maps(I, W, tp):
     cw = max(t.shape[1] for t in tp.values())
     hh = next(iter(tp.values())).shape[0]
     M = np.full((10, I.shape[0] - hh + 1, I.shape[1] - cw + 1), -1.0, np.float32)
+    Iw = I * W
     for ch, tb in tp.items():
         t = np.zeros((hh, cw), np.float32)
         pad = (cw - tb.shape[1]) // 2
         t[:, pad:pad + tb.shape[1]] = tb
         if cv2.matchTemplate(I, t, cv2.TM_CCORR).max() < 0.5 * tb.sum():
             continue                                 # nirgends genug Tinte für diese Ziffer (Zeit)
-        M[int(ch)] = cv2.dilate(_match(I, W, t), np.ones((3, 3), np.uint8))
+        M[int(ch)] = cv2.dilate(_match(I, W, t, Iw), _K3)
     return M, cw
 
 
@@ -614,7 +620,7 @@ def _read_band(M, pitch: float, dot: bool):
     """Beste Ziffernfolge je Startstelle im Format „dd“ oder „d.dd“ (feste Ziffernbreite):
     (Mittelwert, kleinster Ziffernwert, beste Ziffer, Abstand zur zweitbesten, Zellenlagen)."""
     offs = [int(round(o * pitch)) for o in ((0, 1.5, 2.5) if dot else (0, 1))]
-    srt = np.sort(M, axis=0)
+    srt = np.partition(M, (8, 9), axis=0)            # nur die zwei größten Werte je Stelle
     best, marg, arg = srt[-1], srt[-1] - srt[-2], M.argmax(axis=0)
     W = best.shape[1] - offs[-1]
     if W <= 0:

@@ -702,9 +702,17 @@ def recognize(gray: np.ndarray, s: OcrSettings, px_per_mm: float = 0.0, zoom: in
             page = 255 - text_layer((detail < 128).astype(np.uint8) * 255, px_per_mm, s.max_char_mm)
         pending = second_read.start(page, s)     # läuft parallel zur ersten Lesung und zur Maßzahl-Lesung
     from concurrent.futures import ThreadPoolExecutor
+    if detail is not None and detail.shape != src.shape:
+        detail = None
+    gap_job = None
+    if s.fix_numbers and px_per_mm > 0:
+        # Maßzahlen in Lücken der Maßlinie: hängen nur am Bild, laufen neben der Seitenlesung
+        from . import dimensions
+        gap_ex = ThreadPoolExecutor(max_workers=1)
+        gap_job = gap_ex.submit(dimensions.read_gap_numbers, (gray < 128).astype(np.uint8),
+                                gray if detail is None else detail, px_per_mm, s)
+        gap_ex.shutdown(wait=False)
     with ThreadPoolExecutor(max_workers=len(ks)) as ex:
-        if detail is not None and detail.shape != src.shape:
-            detail = None
         futs = {(k, i): ex.submit(_run, np.ascontiguousarray(np.rot90(im, -k)), s, None,
                                   None if detail is None
                                   else np.ascontiguousarray(np.rot90(detail, -k)))
@@ -766,11 +774,8 @@ def recognize(gray: np.ndarray, s: OcrSettings, px_per_mm: float = 0.0, zoom: in
             t.height /= zoom
             texts.append(t)
             boxes.append(b)
-    if s.fix_numbers and px_per_mm > 0:
-        # Maßzahlen in Lücken der Maßlinie gezielt lesen
-        from . import dimensions
-        tt, bb = dimensions.read_gap_numbers((gray < 128).astype(np.uint8),
-                                             gray if detail is None else detail, px_per_mm, s)
+    if gap_job is not None:
+        tt, bb = gap_job.result()
         for t in tt:
             t.position = (t.position[0] / zoom, t.position[1] / zoom)
             t.height /= zoom
