@@ -374,6 +374,14 @@ auf Strichlinie, dünn auf dick); Schraffur bleibt. Plan4–7 Splitter 8168 → 
 gestrichenen Stück), Abdeckung gleich (Plan4_EG.jpg −0,0001). Echt alle 17 Plots unverändert; Sim Objekte 61891 → 61541, Treffer ≤ −0,01, Genauigkeit/Texte gleich;
 16 Scans Splitter −1…−25, Objekte −0…−20. Gestrichen bei 0,10/0,12/0,15 mm: Plan4_EG 22/32/40, Plan6_OG1 22/29/43, Plan7_EG 14/19/22.
 Offen: gestrichelte Bögen/Diagonalen als Strichlinie (größte Restgruppe frei stehender Splitter), Plan4-Wände 0,7 mm.
+**Verworfen (10.12.): gestrichelte Bögen/Diagonalen** (Notizordner local_379be5d4 `ERGEBNIS_2026-12-10_strichboegen.md`): die 94/39/173 frei stehenden Splitter
+(Plan4_EG/6_OG1/7_EG) nach Bildern (7 × 12 Ausschnitte): Plan4 etwa ½ gerade Strichlinien (meist schräg, auch waagrecht), ¼ Strichbögen/-kreise, ¼ Schrift/Symbole/
+Schraffurreste; Plan6 fast nur Schrift/Handschrift-Bruchstücke; Plan7 je ~⅓ weit gestrichelte gerade Linien (Strich 1 mm, Lücke ~2 mm), Muster aus Strichreihen/
+Sprenkeln (Belag, Estrich) und Rest. Gründe, warum `detect_dashed` die geraden verpasst: Striche 5–9 px lang → Richtung streut ±6…13° (`angle_tol` 4°), Lücke
+> 1,6 × Strich (`base_gap`). Ganzer Plan, zweiter Durchgang auf der fertigen Geometrie: angle 12°/offset 4 px −16/−21 Splitter (Plan4/7); ohne `paper`/`context`-
+Sperre Obergrenze −29/−35; Lückenfaktor 3,0 statt 1,6 + angle 8°: Plan4 −6, Plan7 −22, Plan6_OG1 −6 mit 17 neuen Strichlinien (173 mm) auf einem Plan fast ohne
+Strichlinien = Scheinlinien aus Schrift. Bögen brächten auf Plan4 ~20 Splitter, eigener Kettenbau nötig. Gewinn ≤ ~2–3 % der Splitter je Plan bei hohem Scheinlinien-
+Risiko – nicht gebaut, nicht gemessen. Die meisten Striche sind ≥ 1 mm und zählen gar nicht als Splitter; Nutzen wäre eher der Linientyp (CAD), nicht die Splitterzahl.
 Originalort, 6 Drehungen, Tesseract psm 6/11 – nur 10 von 71 gelesen (meist Raumstempel „0203-01-04072“ zerrissen, h 1,0–1,6 mm). Ganze Seite um 8° gedreht: 0.
 **Simuliert, Stand 0.43.0** (21.11., 18 Pläne): 150 dpi Treffer 87,1–100 %, Genauigkeit 96,1–100 %, Lage 95 % ≤ 0,23 mm, Texte 1259 von 7446, Wörter falsch 638, Zeit 873 s.
 **Zweite Stufe 300 dpi** (`--dpi 300 --jobs 2`, ~17 min, PLAN3 ~16000×8500 px): Treffer 87,9–100 %, Genauigkeit 98,4–100 %,
