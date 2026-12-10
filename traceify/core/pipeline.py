@@ -375,7 +375,9 @@ def convert(gray: np.ndarray, settings: ConvertSettings, dpi_scale: float = 25.4
         ents = [e for e in ents if not short(e)] + fine
     if settings.vectorize.mode == MODE_CENTERLINE:
         from .cad import drop_duplicates
-        drop_duplicates(ents, 0.05 / dpi_scale, 0.1 / dpi_scale)
+        # Splitter < 1 mm, die ≤ 0,15 mm auf einer längeren Linie liegen, sind doppelt (Strichrest,
+        # Skelettstück neben der eingepassten Linie) – auch auf einer Linie anderer Art
+        drop_duplicates(ents, 0.05 / dpi_scale, 0.1 / dpi_scale, short=1.0 / dpi_scale, short_tol=0.15 / dpi_scale)
     if settings.style.specks_layer:
         from .cad import isolate_specks
         from .model import LAYER_SPECKS

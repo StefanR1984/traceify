@@ -50,7 +50,7 @@ def test_pipeline_ohne_deckungsgleiche(monkeypatch):
     from traceify.core import cad, pipeline
     rufe = []
     orig = cad.drop_duplicates
-    monkeypatch.setattr(cad, "drop_duplicates", lambda e, t, r: rufe.append((t, r)) or orig(e, t, r))
+    monkeypatch.setattr(cad, "drop_duplicates", lambda e, t, r, **k: rufe.append((t, r)) or orig(e, t, r, **k))
     img = np.full((200, 300), 255, np.uint8)
     img[100:103, 40:260] = 0
     s = pipeline.ConvertSettings()

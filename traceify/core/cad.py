@@ -973,9 +973,11 @@ def join_collinear(ents: list, max_gap: float, lateral: float = 1.5, angle_tol: 
     return n
 
 
-def drop_duplicates(ents: list, tol: float, ends: float) -> int:
+def drop_duplicates(ents: list, tol: float, ends: float, short: float = 0.0, short_tol: float = 0.0) -> int:
     """Deckungsgleiche Linien streichen: beide Enden ≤ tol neben einer längeren Linie gleicher Art und
-    ≤ ends über deren Enden hinaus. Es wird nichts verschoben. Gibt die Zahl der gestrichenen zurück."""
+    ≤ ends über deren Enden hinaus. Splitter bis ``short`` lang fallen schon bei ≤ short_tol Abstand und
+    auch auf einer Linie anderer Art weg (Strichrest auf der Strichlinie, dünn auf dick).
+    Es wird nichts verschoben. Gibt die Zahl der gestrichenen zurück."""
     from .model import LAYER_HATCH, LAYER_LINES, LAYER_THICK
 
     def kind(l):      # dünn/dick schwankt je Stück (siehe join_collinear)
@@ -984,15 +986,17 @@ def drop_duplicates(ents: list, tol: float, ends: float) -> int:
     lines = sorted((e for e in ents if isinstance(e, Line) and e.layer != LAYER_HATCH), key=lambda l: -math.dist(l.p1, l.p2))
     idx, rank, drop = SnapIndex(lines), {id(l): n for n, l in enumerate(lines)}, set()
     for n, b in enumerate(lines):
-        for a in idx.query(b.p1, max(tol, ends)):
-            if rank[id(a)] >= n or id(a) in drop or kind(a) != kind(b):
+        tiny = math.dist(b.p1, b.p2) <= short
+        t = max(tol, short_tol) if tiny else tol
+        for a in idx.query(b.p1, max(t, ends)):
+            if rank[id(a)] >= n or id(a) in drop or (kind(a) != kind(b) and not tiny):
                 continue
             la = math.dist(a.p1, a.p2)
             if la < 1e-6:
                 continue
             ux, uy = (a.p2[0] - a.p1[0]) / la, (a.p2[1] - a.p1[1]) / la
             rel = [(p[0] - a.p1[0], p[1] - a.p1[1]) for p in (b.p1, b.p2)]
-            if all(abs(x * uy - y * ux) <= tol and -ends <= x * ux + y * uy <= la + ends for x, y in rel):
+            if all(abs(x * uy - y * ux) <= t and -ends <= x * ux + y * uy <= la + ends for x, y in rel):
                 drop.add(id(b))
                 break
     ents[:] = [e for e in ents if id(e) not in drop]

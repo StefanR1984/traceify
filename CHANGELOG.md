@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.48.11 – 10.12.2026
+### Vektorisierung
+- **Doppelte Splitter auf Linien streichen:** Kurze Stücke unter 1 mm, die bis 0,15 mm neben einer längeren Linie auf ihr liegen (Strichrest auf der Strichlinie, Skelettstück neben der eingepassten Linie, dünnes Stück auf dicker Linie), fallen jetzt weg – auch wenn die längere Linie eine andere Art hat. Schraffur bleibt unberührt.
+- Gemessen an den Scans Plan4–7: Splitter 8168 → 7922, Objekte 28036 → 27790, Abdeckung gleich. Echte Plots unverändert; Simulation Objekte 61891 → 61541, Treffer ≤ −0,01, Genauigkeit und Texte gleich; 16 Scans Objekte −0…−20, Splitter −1…−25.
+
 ## 0.48.10 – 09.12.2026
 ### Vektorisierung
 - **Ausrichten auch ohne eindeutige Schräglage:** Streuen die Winkel der langen Linien zu stark (kleine, unruhige Scans), findet die Schräglagen-Schätzung keine klare Spitze. Bisher wurde dann gar nicht ausgerichtet, und fast waagrechte Linien blieben schief. Jetzt werden sie in diesem Fall an den Blattachsen ausgerichtet (Schräglage 0), mit derselben Tintenprüfung wie sonst.
