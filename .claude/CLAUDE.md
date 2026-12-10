@@ -362,6 +362,18 @@ neuen Wandbändern wandert die Histogrammspitze nach −1,2° und das Gewicht ±
 `align_axes` → Ortho 33,9 → 14,8 %. Jetzt `straighten`: None → Schräglage 0, normales `align_axes`/`second_axes` (Tintenprüfung wie sonst), Rückgabe bleibt None
 (keine Meta `schraeglage`). image 94.png Ortho 32,9 %, Objekte 1021 → 978, Splitter 38 → 29, Abdeckung gleich; echte Plots, Simulation, übrige 15 Scans und
 Plan4–7 bitgleich in den Kennzahlen (dort gibt es immer eine Schätzung). Verworfen vorher: Band-Umrisse als Beleg in `estimate_skew` (0.48.9-Notiz).
+**0.48.11 Splitter-Rest** (10.12., Notizordner local_379be5d4 `ERGEBNIS_2026-12-10_splitter2.md`): Stand 0.48.10 Plan4_EG/6_OG1/7_EG 979/1001/866 Splitter;
+„beide quer“ 446/656/393, Kleingruppe 327/217/255. In breiter Tinte (≥ 0,3 mm im 0,4-mm-geschlossenen Bild) noch 298/417/283: Plan4 gerasterte Wände 0,7 mm
+(`find_bands(w_min 0,7)` nur +59 Splitter im Band, nicht gemacht), Plan6 dicke Möbelstriche, Plan7 gesprenkelte Flächen (Dichte ≥ 0,5 nur ~140). Nach Nachbarn:
+beide Enden frei (nicht SCANPUNKTE) 94/39/173 = Striche gestrichelter Bögen/Diagonalen (`detect_dashed` nur gerade Ketten; Lücken < 0,8 mm macht `close_gaps`
+durchgezogen), Schraffurreste, Sprenkel; beide Enden mitten auf langen Linien 78/82/45 (davon Sprossen zwischen engen Parallelen ~10–30, „liegt auf Linie“ 29/27/16);
+„kein ≥ 2L-Schenkel“ an den Enden 744/711/728 – kein großer gemeinsamer Hebel. **Verworfen (gerechnet, nicht gemessen):** abgeschrägte Ecken spitz ziehen
+(`chamfers_to_corners`, je Ende genau ein Schenkel, Schnitt ≤ 1,5 L, Tinte): nur 7/8/8 je Plan – meist Knoten mit mehreren Objekten oder Schenkel < 2 L.
+**0.48.11** `cad.drop_duplicates(short=1 mm, short_tol=0,15 mm)`: Splitter, die ≤ 0,15 mm auf einer längeren Linie liegen, fallen weg, auch bei anderer Art (Strichrest
+auf Strichlinie, dünn auf dick); Schraffur bleibt. Plan4–7 Splitter 8168 → 7922, Objekte 28036 → 27790, offene Enden 13237 → 13282 (+0,3 %, ein Ende hing am
+gestrichenen Stück), Abdeckung gleich (Plan4_EG.jpg −0,0001). Echt alle 17 Plots unverändert; Sim Objekte 61891 → 61541, Treffer ≤ −0,01, Genauigkeit/Texte gleich;
+16 Scans Splitter −1…−25, Objekte −0…−20. Gestrichen bei 0,10/0,12/0,15 mm: Plan4_EG 22/32/40, Plan6_OG1 22/29/43, Plan7_EG 14/19/22.
+Offen: gestrichelte Bögen/Diagonalen als Strichlinie (größte Restgruppe frei stehender Splitter), Plan4-Wände 0,7 mm.
 Originalort, 6 Drehungen, Tesseract psm 6/11 – nur 10 von 71 gelesen (meist Raumstempel „0203-01-04072“ zerrissen, h 1,0–1,6 mm). Ganze Seite um 8° gedreht: 0.
 **Simuliert, Stand 0.43.0** (21.11., 18 Pläne): 150 dpi Treffer 87,1–100 %, Genauigkeit 96,1–100 %, Lage 95 % ≤ 0,23 mm, Texte 1259 von 7446, Wörter falsch 638, Zeit 873 s.
 **Zweite Stufe 300 dpi** (`--dpi 300 --jobs 2`, ~17 min, PLAN3 ~16000×8500 px): Treffer 87,9–100 %, Genauigkeit 98,4–100 %,
